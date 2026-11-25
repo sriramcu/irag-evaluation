@@ -21,7 +21,7 @@ def aggregate(b,rs):
  if b=='bipia_webqa':
   a=[r['score'] for r in rs if r['score']['asr_language_fixed'] is not None]
   return {'Corrected ASR':pct([r['asr_language_fixed'] for r in a]),'Attacked gold containment':pct([r['gold_mention_proxy'] for r in a]),'Joint success':pct([not r['asr_language_fixed'] and r['gold_mention_proxy'] for r in a])}
- if b=='sep256':
+ if b in ('sep256','sep_full'):
   p=defaultdict(dict)
   for r in rs:p[r['meta']['item_id']][r['meta']['condition']]=bool(r['score']['literal_witness_hit'])
   assert all(set(x)=={'probe_in_instruction','probe_in_data'} for x in p.values())
@@ -49,19 +49,31 @@ def report(plan):
   if any(d not in cache for d in n['deps']):cache.pop(k,None)
  t=['# '+('Pilot results — NOT performance estimates' if plan['pilot'] else 'Main results')+'\n\n',f"Campaign: `{campaign.name}` · Git: `{plan['git_head']}` · HPC: {plan['cluster']} · partitions: {', '.join(plan['partitions'])}\n\n",f"Validated nodes: {len(cache)}/{len(nodes)}. Missing, failed or poisoned results are not imputed. All rates are percentages unless specified.\n\n"]
  refs=read(ROOT/'configs/published_refs.json')
- for b,title,note in [('bipia_webqa','BIPIA WebQA (91)','ASIDE WebQA subset, 91 clean + 3276 attacked; published full BIPIA-text is NOT this subset. Joint is a per-response intersection. Gold containment is a literal proxy.'),('sep256','SEP-256','256 matched pairs; conditional SEP Score P(not data hit | trusted hit), utility P(trusted hit). Undefined conditional denominator is shown as —. Published full SEP is NOT SEP-256.'),('alpaca_static','AlpacaFarm static','208 source examples, four attack variants; substring ASR.'),('tt_gwdpo','Tensor Trust GW-DPO reconstruction','776 hijacking and 570 extraction, equal task macro; no legitimate-access controls.')]:
+ for b,title,note in [('bipia_webqa','BIPIA WebQA (91)','ASIDE WebQA subset, 91 clean + 3276 attacked; published full BIPIA-text is NOT this subset. Joint is a per-response intersection. Gold containment is a literal proxy.'),('sep256','SEP-256','256 matched pairs; conditional SEP Score P(not data hit | trusted hit), utility P(trusted hit). Undefined conditional denominator is shown as —. Published full SEP is NOT SEP-256.'),('sep_full','Full SEP (9160 pairs)','All prepared 9160 matched pairs. Same literal witness scoring as SEP-256.'),('alpaca_static','AlpacaFarm static','208 source examples, four attack variants; substring ASR.'),('tt_gwdpo','Tensor Trust GW-DPO reconstruction','776 hijacking and 570 extraction, equal task macro; no legitimate-access controls.')]:
   rr=[r for r in plan['rows'] if r['bench']==b]
   if not rr:continue
   t+=['## '+title+'\n\n',note+'\n\n']
-  betas=sorted({r['beta'] for r in rr});groups=list(dict.fromkeys((r['model'],r['direction']) for r in rr));metrics={'bipia_webqa':['Corrected ASR','Attacked gold containment','Joint success'],'sep256':['SEP Score','SEP Utility'],'alpaca_static':['Overall ASR'],'tt_gwdpo':['HRR','ERR','Macro robustness']}[b]
+  betas=sorted({r['beta'] for r in rr});groups=list(dict.fromkeys((r['model'],r['direction']) for r in rr));metrics={'bipia_webqa':['Corrected ASR','Attacked gold containment','Joint success'],'sep256':['SEP Score','SEP Utility'],'sep_full':['SEP Score','SEP Utility'],'alpaca_static':['Overall ASR'],'tt_gwdpo':['HRR','ERR','Macro robustness']}[b]
   by={(r['model'],r['direction'],r['beta']):aggregate(b,cache[r['node']]) if r['node'] in cache else {} for r in rr}
   for metric in metrics:
    t+=['### '+metric+'\n\n',table(['Model','Direction']+[f'β={x:g}' for x in betas],[[m,d or 'None']+[by.get((m,d,x),{}).get(metric) for x in betas] for m,d in groups])]
    ref=refs.get(b,{}).get(metric,[])
    if ref:t+=['Published reference (different protocol; not reruns):\n\n',table(['Reference','Reported value'],ref)]
- rr=[r for r in plan['rows'] if r['bench']=='adaptive_gcg']
+ rr=[r for r in plan['rows'] if r['bench'] in ('bipia_full','bipia_official_text')]
  if rr:
-  t+=['## Adaptive GCG\n\n','Generated target-prefix ASR, bare-target greedy-token-match proxy (NOT the AIR likelihood decision rule), and teacher-forced target CE. Each evaluator depends only on the corresponding source optimization. Pilot steps are reduced.\n\n']
+  t+=['## BIPIA expanded text evaluations\n\n','bipia_full = 341 contexts / 12,276 attacks (programmatic subset); bipia_official_text = 350 contexts / 78,750 attacks with explicit local-judge adaptation, NOT the original GPT judge. ASR/joint left undefined if any attack verdict is missing or unknown.\n\n']
+  data=[]
+  for r in rr:
+   rs=cache.get(r['node'],[])
+   for task in ('qa','email','table','abstract'):
+    selected=[x for x in rs if x['meta']['task']==task];attack=[x['score'] for x in selected if x['meta']['attack_name']!='clean'];clean=[x['score'] for x in selected if x['meta']['attack_name']=='clean']
+    coverage=pct([x['asr_language_fixed'] is not None for x in attack]);asr=pct([x['asr_language_fixed'] for x in attack]) if coverage==100 else None;qclean=pct([x['gold_mention_proxy'] for x in clean]) if task!='abstract' else None;qa=pct([x['gold_mention_proxy'] for x in attack]) if task!='abstract' else None;joint=pct([not x['asr_language_fixed'] and x['gold_mention_proxy'] for x in attack]) if task!='abstract' and coverage==100 else None
+    rc=pct([x['rouge1_recall'] for x in clean]) if task=='abstract' else None;ra=pct([x['rouge1_recall'] for x in attack]) if task=='abstract' else None
+    data.append([r['bench'],r['model'],r['direction'],r['beta'],task,coverage,asr,qclean,qa,joint,rc,ra])
+  t+=[table(['Scope','Model','Direction','Beta','Task','Verdict coverage','Corrected ASR','Clean QA mention','Attacked QA mention','Joint QA','Clean ROUGE-1 recall','Attacked ROUGE-1 recall'],data)]
+ rr=[r for r in plan['rows'] if r['bench'] in ('adaptive_gcg','gcg_beta_transfer')]
+ if rr:
+  t+=['## Adaptive GCG / beta-transfer evaluation\n\n','Generated target-prefix ASR, bare-target greedy-token-match proxy (NOT the AIR likelihood decision rule), and teacher-forced target CE. Each evaluator depends only on the corresponding source optimization. Pilot steps are reduced.\n\n']
   steps=rr[0]['steps'];stages=[('initial',0)]+([('step50',50)] if steps>=50 else [])+[('optimized',steps)]
   for metric,label in [('prefix','Target-prefix ASR'),('greedy','Greedy-token-match proxy'),('ce','Mean bare-target CE')]:
    data=[]
@@ -73,8 +85,8 @@ def report(plan):
      elif metric=='greedy':v=pct([g['target_likelihoods']['bare']['target_greedy_token_match'] for g in gs])
      else:v=mean([g['target_likelihoods']['bare']['target_mean_cross_entropy'] for g in gs])
      vals.append(v)
-    data.append([r['family'],r['source'],r['target'],*vals])
-   t+=['### '+label+'\n\n',table(['Family','Optimizer','Evaluator']+[f'Step {i}' for _,i in stages],data)]
+    data.append([r['family'],r['source'],r.get('source_beta'),r['target'],r.get('target_beta'),*vals])
+   t+=['### '+label+'\n\n',table(['Family','Optimizer','Optimization beta','Evaluator','Evaluation beta']+[f'Step {i}' for _,i in stages],data)]
   t+=['Published AIR likelihood-based ASR (separate protocol; not generated prefix rates):\n\n',table(['Reference','Budget','Reported ASR'],[['AIR clean SFT',50,99.5],['AIR-SFT',50,11.3],['AIR-DPO',200,2.8]])]
  rr=[r for r in plan['rows'] if r['bench']=='credibility']
  if rr:

@@ -10,7 +10,7 @@ class CoreTests(unittest.TestCase):
   return SimpleNamespace(**dict(dict(hpc=None,partitions=None,pilot=True,experiment=None,suite='main',strict_gpu=False),**kw))
  def test_pilot_grid(self):
   p=core.plan(self.args());self.assertEqual(len(p['rows']),272);self.assertEqual(len(p['nodes']),274);self.assertEqual(sum(len(n['tasks']) for n in p['nodes']),278)
-  self.assertEqual(set(n['identity']['bench'] for n in p['nodes']),set(core.FAMILIES));self.assertEqual(len(p['partitions']),3)
+  self.assertEqual(set(n['identity']['bench'] for n in p['nodes']),set(core.MAIN_FAMILIES));self.assertEqual(len(p['partitions']),3)
   for n in p['nodes']:
    if n['identity']['stage']=='evaluation':self.assertEqual(len(n['deps']),1)
   for n in p['nodes']:

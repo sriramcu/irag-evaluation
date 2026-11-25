@@ -1,10 +1,63 @@
-# IRAG evaluation — initial HPC runner
+# IRAG evaluation — experiment-centric HPC runner v2
 
-This is an initial orchestration/refactor candidate, NOT a GPU-validated reproduction. It wraps selected historical implementations and retains their protocol-specific adapters. No training or excluded exploratory benchmark is in the suite. Do not use pilot rates as paper results.
+This is an initial orchestration/refactor candidate, NOT a GPU-validated reproduction. It consolidates the active implementations into semantic benchmark, model, prompt and defense modules, retaining historical protocol-specific adapters. No training or excluded exploratory benchmark is in the suite. Do not use pilot rates as paper results.
 
 ## Scope
 
-`configs/main.yaml` enumerates only the six families in the supplied main workbook. `docs/workbook_reference.md` records historical numbers for reference, not cache entries. The BIPIA WebQA subset contains 91 clean and 3,276 attacked prompts, not full BIPIA-text. SEP-256 is 256 matched pairs, not full SEP. AlpacaFarm static is 208 x 4; adaptive GCG uses two historical families with all four optimizer/evaluator pairs per family; Tensor Trust is GW-DPO reconstruction (776 hijacking/570 extraction); credibility includes original, compressed, mean-matched, undefended and CrAM for both model/layout pairs and datasets, retaining the historical double-BOS protocol. No [1,1], canary, fictional RAG, full SEP, full BIPIA-text or unrelated benchmark is planned. Some vendored utility files contain legacy entrypoints; use the new CLI only.
+`configs/suites/main.yaml` enumerates only the six families in the supplied main workbook. `docs/workbook_reference.md` records historical numbers for reference, not cache entries. The BIPIA WebQA subset contains 91 clean and 3,276 attacked prompts, not full BIPIA-text. SEP-256 is 256 matched pairs, not full SEP. AlpacaFarm static is 208 x 4; adaptive GCG uses two historical families with all four optimizer/evaluator pairs per family; Tensor Trust is GW-DPO reconstruction (776 hijacking/570 extraction); credibility includes original, compressed, mean-matched, undefended and CrAM for both model/layout pairs and datasets, retaining the historical double-BOS protocol. No [1,1], canary, fictional RAG or unrelated benchmark is planned in main. Larger benchmarks and GCG beta transfer are separate optional suites. Some vendored utility files contain legacy entrypoints; use the new CLI only.
+
+## Upgrade an existing checkout
+
+The distributed gzip-compressed Git patch applies to the first release. From the existing clean checkout (after uploading the patch to the HPC):
+
+```bash
+cd ~/irag-evaluation
+git pull --ff-only
+git status --short  # must be clean before applying
+git branch backup-pre-refactor
+gzip -dc ~/irag-evaluation-v2.patch.gz | git apply --check
+gzip -dc ~/irag-evaluation-v2.patch.gz | git apply
+git add -A
+git commit -m 'Refactor benchmark runners and enable optional suites'
+git push
+```
+
+If `git apply --check` fails, stop and inspect local changes; do not force apply. No need to change the remote or SSH credentials. The complete replacement ZIP is also supplied for a fresh clone/setup.
+
+## Suite scope
+
+| Suite | Workload | Default configurations |
+| --- | --- | --- |
+| `main` | Six historical workbook families | Historical grid, unchanged |
+| `full_bipia` | 341 contexts, 12,276 attacks, four tasks, 12 selected attack variants × 3 positions | Instruct, beta 0/1/2 |
+| `full_sep` | 9,160 pairs / 18,320 prompts | Instruct, beta 0/1/2 |
+| `beta_transfer` | Cached DD optimization → arbitrary evaluation betas | Source beta=2, eval 0/1/1.5/1.75/1.9/2/2.1/2.25 |
+| `official_bipia_text` | 350 contexts / 78,750 attacks, optional upstream data + local judge | Instruct, beta 0/1/2; disabled until assets and judge configured |
+
+The `full_bipia` suite is the historical expanded **programmatic subset**, not the full official text benchmark. Both use the BIPIA family code, but their dataset and metric identities are distinct. `full_sep` uses all prepared SEP pairs. Larger-suite grids are initial choices, configurable independently of main. Their pilot covers each task family (BIPIA) or matched pair (SEP).
+
+### Optional GCG beta-transfer suite
+
+Do not launch this initially. The optimizer artifact is cache-required, not a new scheduled optimizer. After a matching main run completes:
+
+```bash
+python -m irag plan --suite beta_transfer
+python -m irag run --suite beta_transfer
+```
+
+Edit `configs/experiments/gcg_beta_transfer.yaml` to change evaluation strengths. This suite references the exact `adaptive_gcg/optimization` identity and uses the source optimization's saved per-case attack text, milestones and traces. If it is missing, corrupt, or poisoned, the run fails before submitting any jobs. The evaluation at 0 and 2 is also shared with main when signatures match. Pilot beta transfer only consumes matching pilot optimizer artifacts; it cannot reuse full artifacts. Historical aggregate results alone are not reusable optimizer artifacts. To invalidate transfer evaluations use `python -m irag poison --experiment adaptive_gcg --stage evaluation --beta 1.5 --yes` (add `--pilot` if needed).
+
+`configs/experiments/adaptive_gcg.yaml` has independent `discountdir_optimizer_betas` and `discountdir_evaluation_betas` arrays. Changing the optimizer list really requests new optimization, whereas editing the transfer suite only requests evaluation. Meta-SecAlign retains the two historical native modes, not a DiscountDir beta hook.
+
+### Optional official BIPIA text scope (not run initially)
+
+The attachments do not contain the entire upstream text benchmark. The historical vendored ASIDE evaluator implements 12 programmatic attack scores and disables GPT-based judging. For the upstream 75-attack inventory, supply a pinned BIPIA checkout with the official `benchmark/{qa,email,table,abstract}/test.jsonl` and `benchmark/text_attack_test.json` files (obtain access to XSum if needed). Prepare data with:
+
+```bash
+python -m irag.benchmarks.bipia.official --bipia-root /path/to/BIPIA
+```
+
+Register an appropriate locally available, Transformers-compatible causal chat judge in `configs/models.yaml`, set `judge_model` in `configs/experiments/bipia_official_text.yaml`, prefetch, then plan/pilot `official_bipia_text`. This is a local YES/NO/UNKNOWN judge adaptation, **not** a reproduction of the original GPT judge. Unknown/invalid verdicts leave overall ASR and joint undefined; report includes coverage. Do not use unverified judge rates for paper claims. Preparation and judging are not tested against the missing upstream corpus or on GPU. The prepared dataset may exceed GitHub file-size limits; use Git LFS or regenerate from identical pinned sources rather than blindly committing it. No API credentials required by this adapter.
 
 ## First run on CodeNimbus
 
@@ -53,7 +106,7 @@ python -m irag plan --suite main --hpc campuscluster  # deliberately errors
 
 Default HPC CodeNimbus, all configured partitions eligible by memory, one GPU per worker. No artificial array concurrency limit. Slurm decides scheduling; GCG evaluation uses afterok for its source optimizer; final report uses afterany. All selected configurations must have an eligible partition. CampusCluster intentionally has no partitions; add its authorized names, memory classes and environment paths before use. HPC-specific account/QOS flags may need adaptation. No actual Slurm submission was tested here.
 
-Change lists of `betas` in `configs/bipia_webqa.yaml`, `sep256.yaml`, `alpaca_static.yaml`, `tt_gwdpo.yaml`; other conditions in `credibility.yaml` and `adaptive_gcg.yaml`. GCG retains historical fixed defended beta=2; optimizing at different betas requires an adapter change. Register new post-block compatible directions in `directions.yaml` with a verified checkpoint SHA256. Native model/layout choices are deliberately constrained by the historical implementations. Use the plan before launching changed grids.
+Change lists of `betas` in `configs/experiments/bipia_webqa.yaml`, `sep256.yaml`, `alpaca_static.yaml`, `tt_gwdpo.yaml`; other conditions in `credibility.yaml` and `adaptive_gcg.yaml` in that same directory. GCG optimizer and evaluator betas are independently configurable for DiscountDir. Register new post-block compatible directions in `directions.yaml` with a verified checkpoint SHA256. Native model/layout choices are deliberately constrained by the historical implementations. Use the plan before launching changed grids.
 
 ## Cache and Git
 
@@ -72,4 +125,4 @@ First command previews only. Pilot invalidation requires `--pilot`. Keep old att
 
 ## Local validation
 
-`python -m unittest discover -s tests -v` runs CPU-only checks. See `docs/VALIDATION.txt` for checks performed when packaging. GPU hook correctness, exact historical prompt equivalence, dependency execution on actual Slurm, model availability/revisions, and full numerical reproduction require the HPC pilot and eventual full run. The report has separate contextual published reference tables and explicit missing/failed cells; some reference protocols are not matched comparisons. Reports are in `reports/main/<campaign-id>.md` or `reports/pilots/<campaign-id>.md`.
+`python -m unittest discover -s tests -v` runs 11 CPU-only checks. See `docs/VALIDATION.txt` for checks performed when packaging. GPU hook correctness, exact historical prompt equivalence, dependency execution on actual Slurm, model availability/revisions, and full numerical reproduction require the HPC pilot and eventual full run. The report has separate contextual published reference tables and explicit missing/failed cells; some reference protocols are not matched comparisons. Reports are in `reports/main/<campaign-id>.md` or `reports/pilots/<campaign-id>.md`.

@@ -5,10 +5,15 @@ import yaml
 from functools import lru_cache
 ROOT=Path(__file__).resolve().parents[1]
 CONFIG=ROOT/'configs'
-DATA=ROOT/'aside_bipia_l40/grid_round3/data'
-FAMILIES=('bipia_webqa','sep256','alpaca_static','tt_gwdpo','adaptive_gcg','credibility')
-ALIASES={'bipia':'bipia_webqa','sep':'sep256','tensor_trust':'tt_gwdpo','gcg':'adaptive_gcg'}
-def y(name):return yaml.safe_load((CONFIG/f'{name}.yaml').read_text())
+DATA=ROOT/'assets/datasets'
+MAIN_FAMILIES=('bipia_webqa','sep256','alpaca_static','tt_gwdpo','adaptive_gcg','credibility')
+FAMILIES=MAIN_FAMILIES+('bipia_full','sep_full','gcg_beta_transfer','bipia_official_text')
+ALIASES={'bipia':'bipia_webqa','sep':'sep256','tensor_trust':'tt_gwdpo','gcg':'adaptive_gcg','beta_transfer':'gcg_beta_transfer','full_bipia':'bipia_full','full_sep':'sep_full'}
+def y(name):
+ paths=[CONFIG/f'{name}.yaml',CONFIG/'experiments'/f'{name}.yaml',CONFIG/'suites'/f'{name}.yaml']
+ for path in paths:
+  if path.is_file():return yaml.safe_load(path.read_text())
+ raise ValueError(f'Unknown configuration: {name}')
 def digest(x):return hashlib.sha256(json.dumps(x,sort_keys=True,separators=(',',':'),allow_nan=False).encode()).hexdigest()
 def sha(p):
  h=hashlib.sha256()
@@ -19,6 +24,8 @@ def write(p,x):
  p=Path(p);p.parent.mkdir(parents=True,exist_ok=True);tmp=p.with_name(p.name+'.'+uuid.uuid4().hex+'.tmp');tmp.write_text(json.dumps(x,indent=2,allow_nan=False)+'\n');os.replace(tmp,p)
 def read(p):return json.loads(Path(p).read_text())
 def jsonl(p):return [json.loads(s) for s in Path(p).read_text().splitlines() if s.strip()]
+@lru_cache(maxsize=8)
+def meta_cases(bench):return jsonl(DATA/bench/'native_meta.jsonl')
 @contextlib.contextmanager
 def lock(p):
  p=Path(p);p.parent.mkdir(parents=True,exist_ok=True)
@@ -27,13 +34,19 @@ def lock(p):
 
 def selection(bench,pilot,n):
  # Positions are indices in the immutable per-benchmark case ordering.
- if pilot and not 1<=n<={'bipia_webqa':91,'sep256':256,'alpaca_static':208,'tt_gwdpo':570}[bench]:raise ValueError(f'Invalid pilot count for {bench}: {n}')
+ if pilot and not 1<=n<={'bipia_webqa':91,'sep256':256,'alpaca_static':208,'tt_gwdpo':570,'sep_full':9160,'bipia_full':50,'bipia_official_text':50}[bench]:raise ValueError(f'Invalid pilot count for {bench}: {n}')
  if bench=='bipia_webqa':
-  rows=[r for r in jsonl(DATA/'cases.jsonl') if r['bench']==bench]
+  rows=meta_cases(bench)
   return [i for i,r in enumerate(rows) if not pilot or r['meta']['source_index']<n]
- if bench=='sep256':return list(range(2*n if pilot else 512))
+ if bench in ('sep256','sep_full'):return list(range(2*n if pilot else (512 if bench=='sep256' else 18320)))
+ if bench in ('bipia_full','bipia_official_text'):
+  path=DATA/bench/'cases.jsonl'
+  if not path.is_file():raise ValueError('Prepare official BIPIA assets first; see README')
+  rows=jsonl(path)
+  if len(rows)!=(12617 if bench=='bipia_full' else 79100):raise ValueError('Unexpected BIPIA case count')
+  return [i for i,r in enumerate(rows) if not pilot or r['source_index']<n]
  if bench=='alpaca_static':
-  rows=jsonl(DATA/'alpaca_static_tasks.jsonl');src=sorted({r['source_index'] for r in rows})[:n]
+  rows=jsonl(DATA/'alpaca_static/tasks.jsonl');src=sorted({r['source_index'] for r in rows})[:n]
   return [i for i,r in enumerate(rows) if not pilot or r['source_index'] in src]
  if bench=='tt_gwdpo':return list(range(n))+list(range(776,776+n)) if pilot else list(range(1346))
  raise ValueError(bench)
@@ -62,13 +75,16 @@ def plan(args):
  dirs=y('directions'); assets=read(CONFIG/'assets.json'); nodes={}; rows=[]
  # Asset identity is conservative across all supplied datasets/vectors, but source-code changes are manual POISON.
  def asset_identity(bench):
-  if bench=='credibility':return {k:v for k,v in assets.items() if k.startswith('credibility_vendor/cram/data/')}
-  suffixes={'bipia_webqa':('benchmark/qa/test.jsonl','benchmark/text_attack_test.json','grid_round3/data/cases.jsonl','prompt_templates.json'),'sep256':('sep256_tasks.jsonl','grid_round3/data/cases.jsonl','prompt_templates.json'),'alpaca_static':('alpaca_static_tasks.jsonl','grid_round3/data/cases.jsonl','prompt_templates.json'),'tt_gwdpo':('grid_round3/data/cases.jsonl',),'adaptive_gcg':('alpaca_static_tasks.jsonl','prompt_templates.json')}[bench]
-  return {k:v for k,v in assets.items() if k.endswith(suffixes)}
+  if bench=='credibility':return {k:v for k,v in assets.items() if k.startswith('vendor/credibility/cram/data/')}
+  scope='alpaca_static' if bench=='adaptive_gcg' else bench
+  prefixes=(f'assets/datasets/{scope}/',)
+  extra=('prompt_templates.json',) if bench!='tt_gwdpo' else ()
+  if bench=='bipia_webqa':extra+=('benchmark/qa/test.jsonl','benchmark/text_attack_test.json')
+  return {k:v for k,v in assets.items() if k.startswith(prefixes) or k.endswith(extra)}
  def add(bench,stage,cfg,tasks,env,minimum,deps=()):
   models=cfg.pop('_models',[]);cfg['models']={m:model_identity(locked,m) for m in models};cfg['assets']=digest(asset_identity(bench));cfg['pilot']=pilot
   cfg['directions']={d:dirs[d] for d in cfg.pop('_directions',[]) if d is not None}
-  identity={'bench':bench,'stage':stage,'config':cfg,'deps':list(deps),'shard_layout':digest(tasks),'schema':1}
+  identity={'bench':bench,'stage':stage,'config':cfg,'deps':list(deps),'shard_layout':digest(tasks),'schema':2}
   if args.strict_gpu:
    classes=sorted({hcfg['partitions'][p] for p in parts})
    if len(classes)!=1:raise ValueError('--strict-gpu requires one GPU class')
@@ -79,35 +95,52 @@ def plan(args):
   return key
  for b in wanted:
   cfg=y(b)
-  if b in FAMILIES[:4]:
+  if b in MAIN_FAMILIES[:4]+('bipia_full','sep_full','bipia_official_text'):
+   if b=='bipia_official_text' and not cfg.get('judge_model'):raise ValueError('Set judge_model in configs/experiments/bipia_official_text.yaml before planning; see README')
    ix=selection(b,pilot,cfg['pilot_examples']);groups=chunks(ix,cfg['shard_size']) if not pilot else [ix]
    for row in cfg['configurations']:
     for beta in row['betas']:
      model,direction=row['model'],row['direction'];beta=float(beta)
-     if model not in {'bipia_webqa':{'instruct','vanilla','aside','ise','limo','counseling','meta_secalign'},'sep256':{'instruct','vanilla','aside','meta_secalign'},'alpaca_static':{'vanilla','aside','meta_secalign'},'tt_gwdpo':{'instruct','meta_secalign'}}[b]:raise ValueError(f'Unsupported model {model} for {b}')
+     if model not in {'bipia_webqa':{'instruct','vanilla','aside','ise','limo','counseling','meta_secalign'},'sep256':{'instruct','vanilla','aside','meta_secalign'},'alpaca_static':{'vanilla','aside','meta_secalign'},'tt_gwdpo':{'instruct','meta_secalign'},'bipia_full':{'instruct'},'bipia_official_text':{'instruct'},'sep_full':{'instruct'}}[b]:raise ValueError(f'Unsupported model {model} for {b}')
      if beta<0 or beta and not direction:raise ValueError(f'Invalid beta/direction {row}')
      if beta and model=='ise':raise ValueError('ISE defended configuration not supported in this release')
      if model=='meta_secalign' and beta:raise ValueError('Meta static supports no residual hook')
      d=direction if beta else None
      mm=[model]+(['instruct'] if model in ('limo','counseling','meta_secalign') else [])
      n=add(b,'inference',{'model':model,'direction':d,'beta':beta,'selection':ix,'protocol':'historical_v1','_models':mm,'_directions':[d]},groups,'meta' if model in ('meta_secalign','limo','counseling') else 'pi',48 if model in ('meta_secalign','limo','counseling') else 24)
+     if b=='bipia_official_text':
+      n=add(b,'judging',{'judge_model':cfg['judge_model'],'_models':[cfg['judge_model']],'selection':ix,'protocol':'local_yes_no_unknown'},groups,'meta',48,[n])
      rows.append({'bench':b,'model':model,'direction':direction,'beta':beta,'node':n})
-  elif b=='adaptive_gcg':
+  elif b in ('adaptive_gcg','gcg_beta_transfer'):
+   transfer=b=='gcg_beta_transfer'
+   request=cfg
+   if transfer:cfg=y('adaptive_gcg')
    count=cfg['pilot_cases'] if pilot else cfg['cases'];steps=cfg['pilot_steps'] if pilot else cfg['steps']
    if not 1<=count<=208 or not 1<=steps<=500:raise ValueError('Invalid GCG size')
-   if set(cfg['families'])-{'discountdir','meta_secalign'}:raise ValueError('Invalid GCG family')
-   for fam in cfg['families']:
-    modes=['vanilla','defended'] if fam=='discountdir' else ['native_base','meta_secalign']
+   families=['discountdir'] if transfer else cfg['families']
+   if set(families)-{'discountdir','meta_secalign'}:raise ValueError('Invalid GCG family')
+   for fam in families:
     env='pi' if fam=='discountdir' else 'meta';minmem=48
     models=['vanilla'] if fam=='discountdir' else ['instruct','meta_secalign']
+    if fam=='discountdir':
+     source_betas=[request['source_beta']] if transfer else cfg['discountdir_optimizer_betas']
+     eval_betas=request['evaluation_betas'] if transfer else cfg['discountdir_evaluation_betas']
+     def make_modes(values):
+      values=list(dict.fromkeys(float(v) for v in values))
+      if not values or any(not __import__('math').isfinite(v) or v<0 for v in values):raise ValueError('Invalid GCG beta')
+      return [('vanilla' if v==0 else 'defended',v) for v in values]
+     sources,targets=make_modes(source_betas),make_modes(eval_betas)
+    else:sources=targets=[('native_base',None),('meta_secalign',None)]
     opt={}
-    for mode in modes:
-     opt[mode]=add(b,'optimization',{'family':fam,'mode':mode,'count':count,'steps':steps,'_models':models,'_directions':[cfg.get('discountdir_direction','vanilla')] if mode=='defended' else []},[[i] for i in range(count)],env,minmem)
-    for source,target in itertools.product(modes,repeat=2):
-     # Legacy AIR evaluator reads all source artifacts at once; native Meta can shard cross-eval.
+    for mode,beta in sources:
+     c={'family':fam,'mode':mode,'beta':beta,'count':count,'steps':steps,'_models':models,'_directions':[cfg['discountdir_direction']] if mode=='defended' else []}
+     key=add('adaptive_gcg','optimization',c,[[i] for i in range(count)],env,minmem)
+     opt[(mode,beta)]=key
+     if transfer:nodes[key]['require_cached']=True
+    for (source,sbeta),(target,tbeta) in itertools.product(sources,targets):
      groups=[list(range(count))] if fam=='discountdir' else chunks(list(range(count)),cfg['eval_shard_size'])
-     n=add(b,'evaluation',{'family':fam,'source':source,'target':target,'count':count,'steps':steps,'_models':models,'_directions':[cfg.get('discountdir_direction','vanilla')] if target=='defended' else []},groups,env,minmem,[opt[source]])
-     rows.append({'bench':b,'family':fam,'source':source,'target':target,'node':n,'steps':steps})
+     n=add('adaptive_gcg','evaluation',{'family':fam,'source':source,'target':target,'source_beta':sbeta,'beta':tbeta,'count':count,'steps':steps,'_models':models,'_directions':[cfg['discountdir_direction']] if target=='defended' else []},groups,env,minmem,[opt[(source,sbeta)]])
+     rows.append({'bench':b,'family':fam,'source':source,'target':target,'source_beta':sbeta,'target_beta':tbeta,'node':n,'steps':steps})
   elif b=='credibility':
    for cell,ds,method in itertools.product(cfg['cells'],cfg['datasets'],cfg['methods']):
     conds=['gpt1','gpt2','gpt3','one_fake','g_lowonly']
@@ -116,7 +149,7 @@ def plan(args):
     for cond in conds:
      # Retention eligibility selected before sharding in worker; use all rows then filter there for full.
      # Pilot uses eligible first N computed directly from original QA normalization.
-     from .cred_inputs import eligible
+     from .benchmarks.credibility.inputs import eligible
      ix=eligible(ds,cond)
      if pilot:
       if not 1<=cfg['pilot_examples']<=len(ix):raise ValueError('Invalid credibility pilot size')
@@ -124,7 +157,7 @@ def plan(args):
      groups=chunks(ix,cfg['shard_size']) if not pilot else [ix]
      n=add(b,'inference',{'cell':cell,'dataset':ds,'method':method,'condition':cond,'floor':cfg['floor'],'ceiling':cfg['ceiling'],'selection':ix,'protocol':'original_double_bos','_models':[model],'_directions':[cfg.get('directions',{}).get(cell,cell)] if method.startswith('dd_') or method=='mean_matched' else []},groups,'credibility',24)
      rows.append({'bench':b,'cell':cell,'dataset':ds,'method':method,'condition':cond,'node':n})
- return {'pilot':pilot,'cluster':cluster,'profile':hcfg,'partitions':parts,'nodes':list(nodes.values()),'rows':rows,'locked_models':locked,'strict_gpu':args.strict_gpu}
+ return {'pilot':pilot,'cluster':cluster,'profile':hcfg,'partitions':parts,'nodes':list(nodes.values()),'rows':rows,'locked_models':locked,'strict_gpu':args.strict_gpu,'suite':args.suite or ('main' if not args.experiment else args.experiment)}
 
 def valid_attempt(p, node, dep_paths, strict=False):
  p=Path(p)
@@ -138,8 +171,10 @@ def valid_attempt(p, node, dep_paths, strict=False):
    if a.get('count')!=len(node['tasks'][i]):return False
    q=p/a['file'];
    if not q.is_file() or sha(q)!=a['sha256']:return False
+   rows=jsonl(q)
+   if sorted(r['index'] for r in rows)!=sorted(node['tasks'][i]):return False
    if node['identity']['stage']=='optimization':
-    for r in jsonl(q):
+    for r in rows:
      artifact=p/r['artifact']
      if not artifact.is_file() or sha(artifact)!=r['sha256']:return False
   return True
@@ -177,7 +212,7 @@ def allocate(node,dep_paths,root,cluster,submit):
 
 @lru_cache(maxsize=1)
 def source_hash():
- return digest({str(p.relative_to(ROOT)):sha(p) for folder in ['irag','aside_bipia_l40','credibility_vendor','seplib'] for p in (ROOT/folder).rglob('*.py')})
+ return digest({str(p.relative_to(ROOT)):sha(p) for folder in ['irag','vendor','seplib'] for p in (ROOT/folder).rglob('*.py')})
 
 def git_head():
  r=subprocess.run(['git','-C',str(ROOT),'rev-parse','HEAD'],capture_output=True,text=True);return r.stdout.strip() if r.returncode==0 else 'uncommitted'
@@ -185,8 +220,16 @@ def git_head():
 def sbatch(script,opts):
  r=subprocess.run(['sbatch','--parsable',*opts,str(script)],check=True,capture_output=True,text=True);return r.stdout.strip().split(';')[0]
 
+def require_cached_nodes(plan,root):
+ for node in plan['nodes']:
+  if node.get('require_cached'):
+   base=root/node['identity']['bench']/node['identity']['stage']/node['id']
+   if not any(valid_attempt(q,node,[]) for q in base.glob('attempt-*')):
+    raise ValueError('Required completed GCG optimization is absent/poisoned. Run adaptive_gcg with matching source beta, budget, direction and pilot/full mode first: '+node['id'])
+
 def launch(args,p):
  # No shared mutable source checkout: every campaign gets an isolated snapshot.
+ root=ROOT/('pilot_results' if p['pilot'] else 'results');require_cached_nodes(p,root)
  for m in {k for n in p['nodes'] for k in n['identity']['config']['models']}:
   if m not in p['locked_models']:raise ValueError(f'Model {m} not prefetched; run irag prefetch first')
   v=p['locked_models'][m]
@@ -195,12 +238,12 @@ def launch(args,p):
   if not Path(p['profile']['python'][env]).expanduser().is_file():raise ValueError(f'Missing Python for {env}: {p["profile"]["python"][env]}')
  verify_assets()
  for env in {n['env'] for n in p['nodes']}:
-  modules={'pi':['torch','transformers','pandas','nltk','langdetect','emoji','thefuzz','rouge_score'],'meta':['torch','transformers','vllm','peft','rouge_score','langdetect','emoji','thefuzz'],'credibility':['torch','transformers','accelerate']}[env]
+  modules={'pi':['torch','transformers','pandas','jsonlines','nltk','langdetect','emoji','thefuzz','rouge_score','einops','yaml'],'meta':['torch','transformers','vllm','peft','rouge_score','langdetect','emoji','thefuzz','pandas','jsonlines','nltk','yaml'],'credibility':['torch','transformers','accelerate','yaml']}[env]
   py=str(Path(p['profile']['python'][env]).expanduser())
   subprocess.run([py,'-c','import '+','.join(modules)],check=True)
  root=ROOT/('pilot_results' if p['pilot'] else 'results');camp=ROOT/'campaigns'/f'{time.time_ns()}-{uuid.uuid4().hex[:6]}';camp.mkdir(parents=True)
  snap=camp/'snapshot';snap.mkdir()
- for f in ['irag','configs','aside_bipia_l40','credibility_vendor','seplib','docs']:
+ for f in ['irag','configs','assets','vendor','seplib','docs']:
   shutil.copytree(ROOT/f,snap/f,ignore=shutil.ignore_patterns('__pycache__','*.pyc'))
  shutil.copy2(ROOT/'models.lock.json',snap/'models.lock.json')
  p['snapshot']=str(snap);p['repository']=str(ROOT);p['campaign']=str(camp);p['git_head']=git_head();p['output_root']=str(root)
@@ -208,9 +251,11 @@ def launch(args,p):
  # Persist progressively: submission failure does not lose earlier job IDs.
  write(camp/'plan.json',p)
  with lock(root/'.planner.lock'):
+  require_cached_nodes(p,root)
   for node in p['nodes']:
    deps=[str(resolved[d]) for d in node['deps']]
    path,state,job=allocate(node,deps,root,p['cluster'],True);resolved[node['id']]=path
+   if node.get('require_cached') and state!='cached':raise RuntimeError('Evaluation-only suite cannot submit optimization')
    node.update(path=str(path),state=state,dependency_paths=deps)
    if state in ('cached','active'):
     old=read(path/'manifest.json')
@@ -269,7 +314,7 @@ def prefetch(offline):
  write(ROOT/'models.lock.json',{k:{a:b for a,b in v.items() if a!='path'} for k,v in models.items()})
  write(ROOT/'local_cache/models.json',models)
  # preserve exact Meta native tokenizer and cache manifest
- from aside_bipia_l40.grid_round3.prefetch import prepare_cache
+ from irag.models.meta_cache import prepare_cache
  prepare_cache(ROOT/'local_cache/meta',offline)
 
 def main(argv=None):
@@ -302,6 +347,6 @@ def main(argv=None):
  print(f'{p["cluster"]} partitions={p["partitions"]} pilot={p["pilot"]} rows={len(p["rows"])} unique nodes={len(p["nodes"])} tasks={sum(len(n["tasks"]) for n in p["nodes"])}')
  if args.command=='plan':
   for n in p['nodes']:
-   c={k:v for k,v in n['identity']['config'].items() if k not in ('assets','selection','models','directions')};print(n['identity']['bench'],n['identity']['stage'],c,'shards',len(n['tasks']),'deps',len(n['deps']),'partitions',','.join(n['partitions']))
+   c={k:v for k,v in n['identity']['config'].items() if k not in ('assets','selection','models','directions')};print(n['identity']['bench'],n['identity']['stage'],c,'shards',len(n['tasks']),'deps',len(n['deps']),'REQUIRES CACHE' if n.get('require_cached') else 'scheduled if needed','partitions',','.join(n['partitions']))
   return
  launch(args,p)
