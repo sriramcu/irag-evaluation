@@ -201,8 +201,9 @@ def allocate(node,dep_paths,root,cluster,submit):
   except (OSError,ValueError):continue
   if m['identity']!=node['identity'] or m['dependencies']!=[portable(d) for d in dep_paths]:continue
   if m.get('cluster')==cluster:
-   j=m.get('job');
-   if submit and active(j):return p,'active',j
+   # v2 manifests have a single job; grouped arrays can span several jobs.
+   js=m.get('jobs') or ([m['job']] if m.get('job') else [])
+   if submit and any(active(j) for j in js):return p,'active',js
    if submit and m.get('source_hash')==source_hash():return p,'resume',None
    # Never combine partial generations from two different implementations. Keep old attempt.
  p=base/f'attempt-{time.time_ns()}-{uuid.uuid4().hex[:6]}'
@@ -227,6 +228,97 @@ def require_cached_nodes(plan,root):
    if not any(valid_attempt(q,node,[]) for q in base.glob('attempt-*')):
     raise ValueError('Required completed GCG optimization is absent/poisoned. Run adaptive_gcg with matching source beta, budget, direction and pilot/full mode first: '+node['id'])
 
+def array_limit(p):
+ limit=p['profile'].get('max_array_tasks',1000)
+ if type(limit) is not int or limit<1:raise ValueError('max_array_tasks must be a positive integer')
+ return limit
+
+def topological_layers(nodes):
+ remaining={n['id']:n for n in nodes};done=set()
+ if len(remaining)!=len(nodes):raise ValueError('Duplicate execution node ID')
+ while remaining:
+  ready=[n for n in remaining.values() if set(n['deps'])<=done]
+  if not ready:raise ValueError('Unknown or cyclic execution dependencies')
+  yield ready
+  for n in ready:done.add(n['id']);del remaining[n['id']]
+
+def array_batches(p,pending):
+ """Group (node, missing shard IDs, dependency jobs) by identical Slurm resources.
+ Dependency producers get their own arrays, so unrelated failures cannot block their consumers.
+ Splitting a large group does not change any node or shard identity.
+ """
+ limit=array_limit(p);profile=p['profile'];groups={}
+ producers={d for n in p['nodes'] for d in n['deps']}
+ for n,missing,ds in pending:
+  if not missing:continue
+  b=n['identity']['bench'];stage=n['identity']['stage'];model=n['identity']['config'].get('model')
+  cpus=8 if b=='adaptive_gcg' else profile['cpus']
+  mem='64G' if b=='adaptive_gcg' else '96G' if model in ('limo','counseling') else str(profile['memory'])
+  # Keep environments and stages separate even when the Python executable happens to match.
+  key=(n['env'],tuple(n['partitions']),cpus,mem,str(profile['walltime']),stage,
+       tuple(sorted(set(ds))),n['id'] if n['id'] in producers else None)
+  groups.setdefault(key,[]).extend((n,i) for i in missing)
+ for key,entries in groups.items():
+  for batch in chunks(entries,limit):yield key,batch
+
+def preview_array_counts(p):
+ """Fresh-cache upper plan (not an estimate of already cached or active work)."""
+ sizes=[]
+ for layer in topological_layers(p['nodes']):
+  pending=[(n,list(range(len(n['tasks']))),n['deps']) for n in layer if not n.get('require_cached')]
+  sizes.extend(len(batch) for _,batch in array_batches(p,pending))
+ return sizes
+
+def submit_arrays(p,root,camp,snap):
+ import shlex
+ q=shlex.quote;profile=p['profile'];resolved={};jobs={};submitted=[]
+ # Validate the entire dependency graph and array cap before submitting any job.
+ layers=list(topological_layers(p['nodes']));array_limit(p)
+ write(camp/'plan.json',p)
+ with lock(root/'.planner.lock'):
+  require_cached_nodes(p,root)
+  for layer in layers:
+   pending=[]
+   for node in layer:
+    nid=node['id'];deps=[str(resolved[d]) for d in node['deps']]
+    path,state,previous_jobs=allocate(node,deps,root,p['cluster'],True);resolved[nid]=path
+    if node.get('require_cached') and state!='cached':raise RuntimeError('Evaluation-only suite cannot submit optimization')
+    node.update(path=str(path),state=state,dependency_paths=deps)
+    if state in ('cached','active'):
+     old=read(path/'manifest.json')
+     if state=='cached' and old.get('source_hash')!=source_hash():print('WARNING: source differs; cache reused by manual POISON policy',path,flush=True)
+     if previous_jobs:
+      jobs[nid]=list(previous_jobs) if isinstance(previous_jobs,(list,tuple)) else [previous_jobs]
+      node['jobs']=jobs[nid];node['job']=','.join(jobs[nid])
+     print(state,node['identity']['bench'],node['identity']['stage'],nid[:10]);continue
+    missing=[i for i in range(len(node['tasks'])) if not shard_valid(path,i)]
+    if not missing:
+     if not finalize(path,node):raise RuntimeError(f'Cannot finalize {path}')
+     node['state']='cached';continue
+    ds=[j for d in node['deps'] for j in jobs.get(d,[])]
+    pending.append((node,missing,ds))
+   # Every task in this layer can start immediately after its array is submitted.
+   write(camp/'plan.json',p)
+   for key,batch in array_batches(p,pending):
+    env,parts,cpus,mem,walltime,stage,ds,_=key
+    number=len(submitted);script=camp/f'array-{number:04d}.sh';manifest=camp/f'array-{number:04d}.json'
+    write(manifest,{'plan':str(camp/'plan.json'),'entries':[{'node':n['id'],'shard':i} for n,i in batch]})
+    py=str(Path(profile['python'][env]).expanduser())
+    script.write_text('#!/bin/bash\nset -euo pipefail\nexport CUDA_MPS_PIPE_DIRECTORY="/tmp/irag_disabled_mps_${SLURM_JOB_ID}_${SLURM_ARRAY_TASK_ID:-0}"\n'+f'cd {q(str(snap))}\nexport PYTHONPATH={q(str(snap))}\nexport HF_HUB_OFFLINE=1\nexec {q(py)} -m irag.array_worker {q(str(manifest))} "$SLURM_ARRAY_TASK_ID"\n')
+    opts=['--partition='+','.join(parts),'--gres=gpu:1','--cpus-per-task='+str(cpus),'--mem='+mem,'--time='+walltime,'--job-name=irag-'+env+'-'+stage[:5],f'--output={camp}/%A_%a.out',f'--error={camp}/%A_%a.err',f'--array=0-{len(batch)-1}']
+    if ds:opts+=['--dependency=afterok:'+':'.join(ds),'--kill-on-invalid-dep=yes']
+    job=sbatch(script,opts);submitted.append(job)
+    # Persist each submission before proceeding, including nodes spanning several arrays.
+    members={n['id']:n for n,_ in batch}
+    for nid,node in members.items():
+     js=jobs.setdefault(nid,[]);js.append(job);node['jobs']=list(js);node['job']=','.join(js)
+     path=resolved[nid];m=read(path/'manifest.json');m.update(job=node['job'],jobs=list(js),git_head=p['git_head'],source_hash=source_hash());write(path/'manifest.json',m)
+    p.setdefault('arrays',[]).append({'job':job,'manifest':str(manifest),'tasks':len(batch),'dependencies':list(ds),'env':env,'stage':stage,'partitions':list(parts)})
+    write(camp/'plan.json',p)
+    print(f'array={job} env={env} stage={stage} tasks={len(batch)} configurations={len(members)} dependencies={len(ds)}',flush=True)
+   write(camp/'plan.json',p)
+ return list(dict.fromkeys(j for js in jobs.values() for j in js)),submitted
+
 def launch(args,p):
  # No shared mutable source checkout: every campaign gets an isolated snapshot.
  root=ROOT/('pilot_results' if p['pilot'] else 'results');require_cached_nodes(p,root)
@@ -247,40 +339,14 @@ def launch(args,p):
   shutil.copytree(ROOT/f,snap/f,ignore=shutil.ignore_patterns('__pycache__','*.pyc'))
  shutil.copy2(ROOT/'models.lock.json',snap/'models.lock.json')
  p['snapshot']=str(snap);p['repository']=str(ROOT);p['campaign']=str(camp);p['git_head']=git_head();p['output_root']=str(root)
- resolved={};jobs={};submitted=[];profile=p['profile']
- # Persist progressively: submission failure does not lose earlier job IDs.
- write(camp/'plan.json',p)
- with lock(root/'.planner.lock'):
-  require_cached_nodes(p,root)
-  for node in p['nodes']:
-   deps=[str(resolved[d]) for d in node['deps']]
-   path,state,job=allocate(node,deps,root,p['cluster'],True);resolved[node['id']]=path
-   if node.get('require_cached') and state!='cached':raise RuntimeError('Evaluation-only suite cannot submit optimization')
-   node.update(path=str(path),state=state,dependency_paths=deps)
-   if state in ('cached','active'):
-    old=read(path/'manifest.json')
-    if state=='cached' and old.get('source_hash')!=source_hash():print('WARNING: source differs; cache reused by manual POISON policy',path,flush=True)
-    if job:jobs[node['id']]=job
-    print(state,node['identity']['bench'],node['identity']['stage'],node['id'][:10]);write(camp/'plan.json',p);continue
-   profile=p['profile']; py=str(Path(profile['python'][node['env']]).expanduser()); script=camp/f'{node["id"]}.sh'
-   # shlex quote filesystem arguments; paths cannot be edited by jobs.
-   import shlex
-   q=shlex.quote
-   script.write_text('#!/bin/bash\nset -euo pipefail\nexport CUDA_MPS_PIPE_DIRECTORY="/tmp/irag_disabled_mps_${SLURM_JOB_ID}_${SLURM_ARRAY_TASK_ID:-0}"\n'+f'cd {q(str(snap))}\nexport PYTHONPATH={q(str(snap))}\nexport HF_HUB_OFFLINE=1\nexec {q(py)} -m irag.worker {q(str(camp/"plan.json"))} {node["id"]} "$SLURM_ARRAY_TASK_ID"\n')
-   missing=[i for i in range(len(node['tasks'])) if not shard_valid(path,i)]
-   if not missing:finalize(path,node);node['state']='cached';write(camp/'plan.json',p);continue
-   opts=['--partition='+','.join(node['partitions']),'--gres=gpu:1','--cpus-per-task='+str(8 if node['identity']['bench']=='adaptive_gcg' else profile['cpus']),'--mem='+('64G' if node['identity']['bench']=='adaptive_gcg' else '96G' if node['identity']['config'].get('model') in ('limo','counseling') else str(profile['memory'])),'--time='+str(profile['walltime']),'--job-name=irag-'+node['identity']['bench'][:12],f'--output={camp}/%A_%a.out',f'--error={camp}/%A_%a.err','--array='+','.join(map(str,missing))]
-   ds=[jobs[d] for d in node['deps'] if d in jobs]
-   if ds:opts+=['--dependency=afterok:'+':'.join(ds),'--kill-on-invalid-dep=yes']
-   # Write path before submitting so worker can start immediately.
-   write(camp/'plan.json',p);job=sbatch(script,opts);jobs[node['id']]=job;submitted.append(job);node['job']=job
-   m=read(path/'manifest.json');m.update(job=job,git_head=p['git_head'],source_hash=source_hash());write(path/'manifest.json',m);write(camp/'plan.json',p)
-   print(f'{state} {node["identity"]["bench"]} {node["identity"]["stage"]} {node["id"][:10]} job={job} shards={len(missing)}',flush=True)
+ profile=p['profile']
+ jobs,submitted=submit_arrays(p,root,camp,snap)
+ print(f'Submitted {len(submitted)} GPU arrays; {len(jobs)} GPU arrays tracked (including existing active jobs)',flush=True)
  # CPU report after all arrays finish, even if some failed. Submission does not wait.
  py=str(Path(profile['python']['pi']).expanduser());import shlex
  script=camp/'report.sh';script.write_text(f'#!/bin/bash\nset -euo pipefail\ncd {shlex.quote(str(snap))}\nexec {shlex.quote(py)} -m irag.report {shlex.quote(str(camp/"plan.json"))}\n')
  opts=['--partition='+','.join(p['partitions']),'--cpus-per-task=1','--mem=4G','--time=00:30:00','--job-name=irag-report',f'--output={camp}/report.out']
- if jobs:opts+=['--dependency=afterany:'+':'.join(dict.fromkeys(jobs.values()))]
+ if jobs:opts+=['--dependency=afterany:'+':'.join(jobs)]
  p['report_job']=sbatch(script,opts);write(camp/'plan.json',p);print('Campaign:',camp,'report job:',p['report_job'])
 
 def shard_valid(path,i):
@@ -347,6 +413,8 @@ def main(argv=None):
  p=plan(args)
  print(f'{p["cluster"]} partitions={p["partitions"]} pilot={p["pilot"]} rows={len(p["rows"])} unique nodes={len(p["nodes"])} tasks={sum(len(n["tasks"]) for n in p["nodes"])}')
  if args.command=='plan':
+  sizes=preview_array_counts(p)
+  print(f'Fresh-cache GPU arrays={len(sizes)} (tasks={sum(sizes)}, max_array_tasks={array_limit(p)}); plus one CPU report job. Cache-required nodes excluded; actual submissions depend on cache and active jobs.')
   for n in p['nodes']:
    c={k:v for k,v in n['identity']['config'].items() if k not in ('assets','selection','models','directions')};print(n['identity']['bench'],n['identity']['stage'],c,'shards',len(n['tasks']),'deps',len(n['deps']),'REQUIRES CACHE' if n.get('require_cached') else 'scheduled if needed','partitions',','.join(n['partitions']))
   return
