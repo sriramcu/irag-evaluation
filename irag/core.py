@@ -105,7 +105,7 @@ def plan(args):
    for row in cfg['configurations']:
     for beta in row['betas']:
      model,direction=row['model'],row['direction'];beta=float(beta)
-     if model not in {'bipia_webqa':{'instruct','vanilla','aside','ise','limo','counseling','meta_secalign'},'sep256':{'instruct','vanilla','aside','meta_secalign'},'alpaca_static':{'vanilla','aside','meta_secalign'},'tt_gwdpo':{'instruct','meta_secalign'},'bipia_full':{'instruct'},'bipia_official_text':{'instruct'},'sep_full':{'instruct'}}[b]:raise ValueError(f'Unsupported model {model} for {b}')
+     if model not in {'bipia_webqa':{'instruct','vanilla','aside','ise','limo','counseling','meta_secalign'},'sep256':{'instruct','vanilla','aside','meta_secalign'},'alpaca_static':{'instruct','vanilla','aside','meta_secalign'},'tt_gwdpo':{'instruct','meta_secalign'},'bipia_full':{'instruct'},'bipia_official_text':{'instruct'},'sep_full':{'instruct'}}[b]:raise ValueError(f'Unsupported model {model} for {b}')
      if beta<0 or beta and not direction:raise ValueError(f'Invalid beta/direction {row}')
      if beta and model=='ise':raise ValueError('ISE defended configuration not supported in this release')
      if model=='meta_secalign' and beta:raise ValueError('Meta static supports no residual hook')
@@ -146,6 +146,8 @@ def plan(args):
      n=add('adaptive_gcg','evaluation',{'family':fam,'source':source,'target':target,'source_beta':sbeta,'beta':tbeta,'count':count,'steps':steps,'_models':models,'_directions':[cfg['discountdir_direction']] if target=='defended' else []},groups,env,minmem,[opt[(source,sbeta)]])
      rows.append({'bench':b,'family':fam,'source':source,'target':target,'source_beta':sbeta,'target_beta':tbeta,'node':n,'steps':steps})
   elif b=='credibility':
+   protocol=cfg.get('protocol','original_double_bos')
+   if protocol not in ('original_double_bos','corrected_single_bos'):raise ValueError(f'Unknown credibility protocol: {protocol}')
    for cell,ds,method in itertools.product(cfg['cells'],cfg['datasets'],cfg['methods']):
     conds=['gpt1','gpt2','gpt3','one_fake','g_lowonly']
     if method=='undefended':conds+=['g_lowonly_removed']
@@ -159,7 +161,7 @@ def plan(args):
       if not 1<=cfg['pilot_examples']<=len(ix):raise ValueError('Invalid credibility pilot size')
       ix=ix[:cfg['pilot_examples']]
      groups=chunks(ix,cfg['shard_size']) if not pilot else [ix]
-     n=add(b,'inference',{'cell':cell,'dataset':ds,'method':method,'condition':cond,'floor':cfg['floor'],'ceiling':cfg['ceiling'],'selection':ix,'protocol':'original_double_bos','_models':[model],'_directions':[cfg.get('directions',{}).get(cell,cell)] if method.startswith('dd_') or method=='mean_matched' else []},groups,'credibility',24)
+     n=add(b,'inference',{'cell':cell,'dataset':ds,'method':method,'condition':cond,'floor':cfg['floor'],'ceiling':cfg['ceiling'],'selection':ix,'protocol':protocol,'_models':[model],'_directions':[cfg.get('directions',{}).get(cell,cell)] if method.startswith('dd_') or method=='mean_matched' else []},groups,'credibility',24)
      rows.append({'bench':b,'cell':cell,'dataset':ds,'method':method,'condition':cond,'node':n})
  return {'pilot':pilot,'cluster':cluster,'profile':hcfg,'partitions':parts,'nodes':list(nodes.values()),'rows':rows,'locked_models':locked,'strict_gpu':args.strict_gpu,'suite':args.suite or ('main' if not args.experiment else args.experiment)}
 

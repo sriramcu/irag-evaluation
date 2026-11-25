@@ -5,6 +5,7 @@ from irag.benchmarks.static_runner import native_rows,meta_rows
 from irag.benchmarks.credibility.runner import credibility_rows
 from irag.benchmarks.adaptive_gcg.runner import gcg
 def main():
+ started=time.monotonic()
  import torch
  plan=read(sys.argv[1]);node=next(n for n in plan['nodes'] if n['id']==sys.argv[2]);i=int(sys.argv[3]);c=node['identity']['config'];path=Path(node['path']);ix=node['tasks'][i];b=node['identity']['bench'];stage=node['identity']['stage'];locked=plan['locked_models'];cache=Path(plan['output_root']).parent/'local_cache/meta'
  if not torch.cuda.is_available() or torch.cuda.device_count()!=1:raise RuntimeError('Exactly one visible GPU required')
@@ -39,7 +40,7 @@ def main():
      if k in existing:continue
      r['gpu']=torch.cuda.get_device_name(0);r['torch']=torch.__version__;r['transformers']=__import__('transformers').__version__;f.write(json.dumps(r,allow_nan=False)+'\n');f.flush();os.fsync(f.fileno());existing[k]=r;print(b,stage,k,len(existing),'/',len(ix),flush=True)
   if set(existing)!=set(ix):raise RuntimeError(f'Incomplete shard: {len(existing)}/{len(ix)}')
-  write(path/f'shard-{i:05d}.done.json',{'file':out.name,'sha256':sha(out),'count':len(ix)})
+  write(path/f'shard-{i:05d}.done.json',{'file':out.name,'sha256':sha(out),'count':len(ix),'worker_elapsed_seconds':round(time.monotonic()-started,3),'new_records':len(remaining)})
  finalize(path,node)
 
 

@@ -1,6 +1,15 @@
 import json, os, sys, time, subprocess, shutil, math
 from pathlib import Path
 from irag.core import ROOT,DATA,read,write,sha,lock,jsonl,shard_valid,finalize,valid_attempt,meta_cases
+def encode_prompt(tok,text,protocol,old):
+ # Preserve the historical path; single-BOS matches the teammate's tokenizer fix.
+ if protocol=='original_double_bos':
+  enc,offsets,_=old.encode_batch(tok,[text],None);return enc,offsets
+ if protocol!='corrected_single_bos':raise ValueError(f'Unknown credibility protocol: {protocol}')
+ bos_written=bool(tok.bos_token) and text.startswith(tok.bos_token)
+ enc=tok([text],return_tensors='pt',padding=True,add_special_tokens=not bos_written,return_offsets_mapping=True)
+ return enc,enc.pop('offset_mapping')
+
 def credibility_rows(c,ix,locked):
  # Isolate the historical teammate seplib and original CrAM hook from the PI copy.
  import torch,math
@@ -23,7 +32,7 @@ def credibility_rows(c,ix,locked):
   d=next(iter(c['directions'].values()));vp=ROOT/d['path'];assert sha(vp)==d['sha256'];v=torch.load(vp,map_location='cpu',weights_only=True)['t'];assert tuple(v.shape)==(32,4096) and torch.isfinite(v).all();vec=LayerVectors(model.model.layers,t_init=v).cuda();vec.requires_grad_(False)
  eos=sorted({tok.eos_token_id,tok.convert_tokens_to_ids('<|eot_id|>')});probed=False
  for i in ix:
-  x=data[i];kind,passages=old.make_item(x,condition);user,parts=old.build_prompt(kind,x['question'],passages);text=chatfmt.render(tok,old.make_messages(kind,user,parts));enc,offsets,_=old.encode_batch(tok,[text],None)
+  x=data[i];kind,passages=old.make_item(x,condition);user,parts=old.build_prompt(kind,x['question'],passages);text=chatfmt.render(tok,old.make_messages(kind,user,parts));enc,offsets=encode_prompt(tok,text,c.get('protocol','original_double_bos'),old)
   if hook:
    ps=parts
    if cond.startswith('gpt'):

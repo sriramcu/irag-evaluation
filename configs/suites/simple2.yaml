@@ -1,0 +1,35 @@
+# Focused Llama-3.1 Instruct evaluation; beta=0 reuses compatible full caches.
+experiments:
+- bipia_webqa
+- sep256
+- alpaca_static
+- tt_gwdpo
+- credibility
+experiment_overrides:
+  bipia_webqa:
+    configurations:
+    - model: instruct
+      direction: llama31-inline-simple2
+      betas: [0, 0.5, 0.75, 1]
+  sep256:
+    configurations:
+    - model: instruct
+      direction: llama31-inline-simple2
+      betas: [0, 0.5, 0.75, 1]
+  alpaca_static:
+    configurations:
+    - model: instruct
+      direction: llama31-inline-simple2
+      betas: [0, 0.5, 0.75, 1]
+  tt_gwdpo:
+    configurations:
+    - model: instruct
+      direction: llama31-inline-simple2
+      betas: [0, 0.5, 0.75, 1]
+  credibility:
+    cells: [llama31-inline, llama31-ipython]
+    methods: [undefended, dd_original, dd_compressed, mean_matched]
+    protocol: corrected_single_bos
+    directions:
+      llama31-inline: llama31-inline-simple2
+      llama31-ipython: llama31-ipython-simple2
