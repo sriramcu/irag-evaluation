@@ -304,12 +304,13 @@ def verify_assets():
   if sha(ROOT/d['path'])!=d['sha256']:raise ValueError(f'Direction hash mismatch: {name}')
 
 def prefetch(offline):
- from huggingface_hub import snapshot_download
+ from irag.models.cache_files import inference_snapshot
  models={}
  for k,d in y('models').items():
   old=read(ROOT/'models.lock.json') if (ROOT/'models.lock.json').exists() else {}
   revision=d.get('revision') or (old.get(k,{}).get('revision') if old.get(k,{}).get('repo')==d['repo'] else None)
-  path=Path(snapshot_download(repo_id=d['repo'],revision=revision,local_files_only=offline))
+  adapter=k in ('limo','counseling','meta_secalign')
+  path=inference_snapshot(d['repo'],revision,offline,adapter=adapter,tokenizer=not adapter or k=='meta_secalign')
   models[k]={'repo':d['repo'],'revision':path.name,'path':str(path)};print(k,models[k],flush=True)
  write(ROOT/'models.lock.json',{k:{a:b for a,b in v.items() if a!='path'} for k,v in models.items()})
  write(ROOT/'local_cache/models.json',models)

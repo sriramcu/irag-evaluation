@@ -8,16 +8,15 @@ from pathlib import Path
 from irag.prompts.meta import MODEL_ID,ADAPTER_ID,MODEL_REV,ADAPTER_REV
 
 def prepare_cache(cache_dir:Path,offline=False):
-    from huggingface_hub import snapshot_download
+    from irag.models.cache_files import inference_snapshot
     from transformers import AutoTokenizer,AutoConfig
-    options={'local_files_only':offline}
-    base=Path(snapshot_download(repo_id=MODEL_ID,revision=MODEL_REV,**options))
-    adapter=Path(snapshot_download(repo_id=ADAPTER_ID,revision=ADAPTER_REV,**options))
-    # Calling AutoTokenizer on adapter id (with the pinned revision) ensures that
+    base=inference_snapshot(MODEL_ID,MODEL_REV,offline,tokenizer=True)
+    adapter=inference_snapshot(ADAPTER_ID,ADAPTER_REV,offline,adapter=True,tokenizer=True)
+    # Calling AutoTokenizer on the pinned adapter snapshot ensures that
     # the custom Meta-SecAlign chat template (role=input) is loaded, not stock Llama.
-    tok=AutoTokenizer.from_pretrained(ADAPTER_ID,revision=ADAPTER_REV,
+    tok=AutoTokenizer.from_pretrained(str(adapter),
                 trust_remote_code=True,local_files_only=offline)
-    config=AutoConfig.from_pretrained(MODEL_ID,revision=MODEL_REV,
+    config=AutoConfig.from_pretrained(str(base),
                 local_files_only=offline)
     cache_dir.mkdir(parents=True,exist_ok=True)
     tokenizer_dir=cache_dir/'tokenizer_compat'
