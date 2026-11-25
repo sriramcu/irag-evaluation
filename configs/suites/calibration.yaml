@@ -1,0 +1,17 @@
+# Scientific beta calibration, intentionally stored in the local pilot cache.
+pilot_only: true
+experiments:
+- bipia_webqa
+experiment_overrides:
+  bipia_webqa:
+    pilot_examples: 10
+    configurations:
+    - model: instruct
+      direction: null
+      betas: [0]
+    - model: instruct
+      direction: instruct
+      betas: [0.5, 0.75, 1, 2]
+    - model: instruct
+      direction: llama31-inline-simple2
+      betas: [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2]

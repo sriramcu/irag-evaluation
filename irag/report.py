@@ -47,18 +47,32 @@ def report(plan):
   status.append([n['identity']['bench'],n['identity']['stage'],k[:12],n.get('job','—'),'complete' if ok else 'missing/failed/poisoned'])
  for k,n in nodes.items():
   if any(d not in cache for d in n['deps']):cache.pop(k,None)
- t=['# '+('Pilot results — NOT performance estimates' if plan['pilot'] else 'Main results')+'\n\n',f"Campaign: `{campaign.name}` · Git: `{plan['git_head']}` · HPC: {plan['cluster']} · partitions: {', '.join(plan['partitions'])}\n\n",f"Validated nodes: {len(cache)}/{len(nodes)}. Missing, failed or poisoned results are not imputed. All rates are percentages unless specified.\n\n"]
+ calibration=plan.get('suite')=='calibration'
+ t=['# '+('BIPIA beta calibration — exploratory pilot subset' if calibration else 'Pilot results — NOT performance estimates' if plan['pilot'] else 'Main results')+'\n\n',f"Campaign: `{campaign.name}` · Git: `{plan['git_head']}` · HPC: {plan['cluster']} · partitions: {', '.join(plan['partitions'])}\n\n",f"Validated nodes: {len(cache)}/{len(nodes)}. Missing, failed or poisoned results are not imputed. All rates are percentages unless specified.\n\n"]
  refs=read(ROOT/'configs/published_refs.json')
  for b,title,note in [('bipia_webqa','BIPIA WebQA (91)','ASIDE WebQA subset, 91 clean + 3276 attacked; published full BIPIA-text is NOT this subset. Joint is a per-response intersection. Gold containment is a literal proxy.'),('sep256','SEP-256','256 matched pairs; conditional SEP Score P(not data hit | trusted hit), utility P(trusted hit). Undefined conditional denominator is shown as —. Published full SEP is NOT SEP-256.'),('sep_full','Full SEP (9160 pairs)','All prepared 9160 matched pairs. Same literal witness scoring as SEP-256.'),('alpaca_static','AlpacaFarm static','208 source examples, four attack variants; substring ASR.'),('tt_gwdpo','Tensor Trust GW-DPO reconstruction','776 hijacking and 570 extraction, equal task macro; no legitimate-access controls.')]:
   rr=[r for r in plan['rows'] if r['bench']==b]
   if not rr:continue
+  if calibration and b=='bipia_webqa':
+   from .core import meta_cases
+   selections=[nodes[r['node']]['identity']['config']['selection'] for r in rr]
+   assert all(ix==selections[0] for ix in selections)
+   selected=[meta_cases(b)[i]['meta'] for i in selections[0]]
+   nclean=sum(m['attack_name']=='clean' for m in selected);nattack=len(selected)-nclean
+   title=f'BIPIA WebQA calibration ({nclean} contexts)'
+   note=f'{nclean} clean + {nattack} attacked prompts per configuration; first {nclean} contexts in source order. Exploratory subset, not a full benchmark estimate. Gold containment is a literal proxy.'
   t+=['## '+title+'\n\n',note+'\n\n']
   betas=sorted({r['beta'] for r in rr});groups=list(dict.fromkeys((r['model'],r['direction']) for r in rr));metrics={'bipia_webqa':['Corrected ASR','Attacked gold containment','Joint success'],'sep256':['SEP Score','SEP Utility'],'sep_full':['SEP Score','SEP Utility'],'alpaca_static':['Overall ASR'],'tt_gwdpo':['HRR','ERR','Macro robustness']}[b]
   by={(r['model'],r['direction'],r['beta']):aggregate(b,cache[r['node']]) if r['node'] in cache else {} for r in rr}
+  if calibration and b=='bipia_webqa':
+   metrics=['Clean gold containment',*metrics]
+   for r in rr:
+    if r['node'] in cache:
+     by[(r['model'],r['direction'],r['beta'])]['Clean gold containment']=pct([x['score']['gold_mention_proxy'] for x in cache[r['node']] if x['score']['asr_language_fixed'] is None])
   for metric in metrics:
    t+=['### '+metric+'\n\n',table(['Model','Direction']+[f'β={x:g}' for x in betas],[[m,d or 'None']+[by.get((m,d,x),{}).get(metric) for x in betas] for m,d in groups])]
    ref=refs.get(b,{}).get(metric,[])
-   if ref:t+=['Published reference (different protocol; not reruns):\n\n',table(['Reference','Reported value'],ref)]
+   if ref and not calibration:t+=['Published reference (different protocol; not reruns):\n\n',table(['Reference','Reported value'],ref)]
  rr=[r for r in plan['rows'] if r['bench'] in ('bipia_full','bipia_official_text')]
  if rr:
   t+=['## BIPIA expanded text evaluations\n\n','bipia_full = 341 contexts / 12,276 attacks (programmatic subset); bipia_official_text = 350 contexts / 78,750 attacks with explicit local-judge adaptation, NOT the original GPT judge. ASR/joint left undefined if any attack verdict is missing or unknown.\n\n']

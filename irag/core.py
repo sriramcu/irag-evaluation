@@ -66,7 +66,11 @@ def model_identity(lockdata,model):
 
 def plan(args):
  cluster,hcfg,parts=hpc(args);pilot=args.pilot
- wanted=[ALIASES.get(args.experiment,args.experiment)] if args.experiment else y(args.suite or 'main')['experiments']
+ suite={} if args.experiment else y(args.suite or 'main')
+ if suite.get('pilot_only') and not pilot:raise ValueError('This suite requires --pilot')
+ wanted=[ALIASES.get(args.experiment,args.experiment)] if args.experiment else suite['experiments']
+ overrides=suite.get('experiment_overrides',{})
+ if set(overrides)-set(wanted):raise ValueError('Suite overrides must refer to listed experiments')
  if set(wanted)-set(FAMILIES):raise ValueError(f'Unknown experiment: {wanted}')
  locked=read(ROOT/'models.lock.json') if (ROOT/'models.lock.json').exists() else {}
  local=read(ROOT/'local_cache/models.json') if (ROOT/'local_cache/models.json').exists() else {}
@@ -94,7 +98,7 @@ def plan(args):
   if key not in nodes:nodes[key]={'id':key,'identity':identity,'tasks':tasks,'env':env,'partitions':eligible,'minimum':minimum,'deps':list(deps)}
   return key
  for b in wanted:
-  cfg=y(b)
+  cfg={**y(b),**overrides.get(b,{})}
   if b in MAIN_FAMILIES[:4]+('bipia_full','sep_full','bipia_official_text'):
    if b=='bipia_official_text' and not cfg.get('judge_model'):raise ValueError('Set judge_model in configs/experiments/bipia_official_text.yaml before planning; see README')
    ix=selection(b,pilot,cfg['pilot_examples']);groups=chunks(ix,cfg['shard_size']) if not pilot else [ix]
