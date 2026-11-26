@@ -1,13 +1,13 @@
-# Full run reuses the Simple2 beta=0 AlpacaFarm node when valid.
+# Both prompt layouts use Simple2; completed configurations reuse valid caches.
 experiments:
 - alpaca_static
 experiment_overrides:
   alpaca_static:
     configurations:
     - model: instruct
-      direction: null
-      betas: [0]
+      direction: llama31-inline-simple2
+      betas: [0, 0.5, 0.75, 1]
     - model: instruct
-      direction: null
-      betas: [0]
+      direction: llama31-inline-simple2
+      betas: [0, 0.5, 0.75, 1]
       protocol: alpaca_inline_v1

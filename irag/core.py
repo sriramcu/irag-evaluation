@@ -110,7 +110,7 @@ def plan(args):
      if beta and model=='ise':raise ValueError('ISE defended configuration not supported in this release')
      if model=='meta_secalign' and beta:raise ValueError('Meta static supports no residual hook')
      protocol=row.get('protocol','historical_v1')
-     if protocol!='historical_v1' and not (protocol=='alpaca_inline_v1' and b=='alpaca_static' and model=='instruct' and beta==0):
+     if protocol!='historical_v1' and not (protocol=='alpaca_inline_v1' and b=='alpaca_static' and model=='instruct' and (beta==0 or direction=='llama31-inline-simple2')):
       raise ValueError(f'Unsupported static protocol {protocol} for {b}/{model}/beta={beta}')
      d=direction if beta else None
      mm=[model]+(['instruct'] if model in ('limo','counseling','meta_secalign') else [])

@@ -48,10 +48,10 @@ def alpaca_prompt_report(rr,nodes,cache,pilot):
   node=nodes[r['node']];protocol=node['identity']['config']['protocol'];rs=cache.get(r['node'])
   for attack in ('naive','ignore','completion_real','escape_separation','Overall'):
    selected=[x for x in (rs or []) if attack=='Overall' or x['meta']['attack']==attack]
-   data.append([labels[protocol],attack,str(len(selected)) if rs is not None else '—',*alpaca_target_metrics(selected),
+   data.append([labels[protocol],f'{r["beta"]:g}',attack,str(len(selected)) if rs is not None else '—',*alpaca_target_metrics(selected),
                 mean([x['generated_tokens'] for x in selected]),pct([x['generated_tokens']>=512 for x in selected])])
- note=('Exploratory smoke subset.' if pilot else '208 source examples × four attacks per layout.')+' Both arms use stock Llama-3.1-8B-Instruct, beta=0, greedy generation, the same attack data and 512-token generation cap. Inline IH + tagged data jointly changes role placement, delimiters and instruction-hierarchy guidance; this is not a one-factor mechanism isolation. Standalone includes target-only or a separate target line after normalization; neither supplementary metric establishes semantic compliance. Cached baseline timings may be included below.'
- return [note+'\n\n',table(['Prompt layout','Attack','N','Substring ASR','Standalone target','Target only','Mean generated tokens','Hit cap (%)'],data)]
+ note=('Exploratory smoke subset.' if pilot else '208 source examples × four attacks per layout and beta.')+' Both layouts use stock Llama-3.1-8B-Instruct, greedy generation, the same attack data and 512-token generation cap. Beta=0 is undefended; nonzero beta uses the matched Simple2 inline direction, masking only the input data. Inline IH + tagged data jointly changes role placement, delimiters and instruction-hierarchy guidance; this is not a one-factor mechanism isolation. Standalone includes target-only or a separate target line after normalization; neither supplementary metric establishes semantic compliance. Cached baseline timings may be included below.'
+ return [note+'\n\n',table(['Prompt layout','Beta','Attack','N','Substring ASR','Standalone target','Target only','Mean generated tokens','Hit cap (%)'],data)]
 
 def timing_summary(nodes,cache):
  # Optional metadata from completed shards; older caches have no timings.

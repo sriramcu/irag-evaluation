@@ -22,7 +22,7 @@ def native_rows(b,c,ix,locked):
    if b in ('sep256','sep_full','alpaca_static'):
     if b=='alpaca_static' and c.get('protocol','historical_v1')=='alpaca_inline_v1':
      from irag.benchmarks.alpaca_static.prompts import inline_case
-     if beta!=0:raise ValueError('alpaca_inline_v1 is an undefended prompt ablation')
+     if beta and c['direction']!='llama31-inline-simple2':raise ValueError('alpaca_inline_v1 requires the matched Simple2 inline direction when defended')
      case=inline_case(r)
     else:case=model_case(r)
     meta=r;key=r['id'];cap=512;maxin=4096
