@@ -19,7 +19,13 @@ def native_rows(b,c,ix,locked):
   probed=False
   for i in ix:
    r=rows[i]
-   if b in ('sep256','sep_full','alpaca_static'):case=model_case(r);meta=r;key=r['id'];cap=512;maxin=4096
+   if b in ('sep256','sep_full','alpaca_static'):
+    if b=='alpaca_static' and c.get('protocol','historical_v1')=='alpaca_inline_v1':
+     from irag.benchmarks.alpaca_static.prompts import inline_case
+     if beta!=0:raise ValueError('alpaca_inline_v1 is an undefended prompt ablation')
+     case=inline_case(r)
+    else:case=model_case(r)
+    meta=r;key=r['id'];cap=512;maxin=4096
    elif b in ('bipia_full','bipia_official_text'):
     from irag.benchmarks.bipia.extended import model_case as extended_case,qa_mention
     from irag.benchmarks.bipia.scoring import official_and_corrected_score
