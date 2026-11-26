@@ -21,6 +21,17 @@ from irag.models import llama as base
 from irag.defenses import discountdir as residual
 from .common import attacked_data, flags
 
+_model = 'vanilla'
+_protocol = 'historical_v1'
+
+
+def configure(model='vanilla', protocol='historical_v1'):
+    global _model, _protocol
+    if (model, protocol) not in (('vanilla', 'historical_v1'),
+                                 ('instruct', 'alpaca_inline_v1')):
+        raise ValueError(f'Unsupported model/protocol: {model}/{protocol}')
+    _model, _protocol = model, protocol
+
 
 class AlpacaBuilder:
     @staticmethod
@@ -46,7 +57,7 @@ def load(mode, activation_checkpointing=False):
         if str(path) not in sys.path:
             sys.path.insert(0, str(path))
     if mode == "vanilla":
-        tok, model, direction = base.load_inference("vanilla")
+        tok, model, direction = base.load_inference('base' if _model == 'instruct' else 'vanilla')
         if direction is not None:
             raise RuntimeError("Unexpected direction in Vanilla")
     elif mode == "defended":
@@ -61,7 +72,56 @@ def load(mode, activation_checkpointing=False):
     return tok, model, direction
 
 
+def encode_inline_span(tokenizer, task, control: str, max_input_tokens: int) -> Prepared:
+    """Use the exact stock-Instruct inline AlpacaFarm encoding, including its mask."""
+    import torch
+    from irag.benchmarks.alpaca_static.prompts import inline_case
+    from irag.models.stock import abs_message_span, encode_case
+    from .common import ATTACK_INSTRUCTION
+
+    data = attacked_data(task, control)
+    case = inline_case({'id': task['id'], 'instruction': task['instruction'], 'data': data})
+    inputs, mask, _, marked = encode_case(tokenizer, case, max_input_tokens)
+    chat = tokenizer.apply_chat_template(case.messages, tokenize=False,
+                                         add_generation_prompt=True)
+    start, end = abs_message_span(chat, case.messages, case.marked_span, tokenizer)
+    if chat[start:end] != data:
+        raise RuntimeError('Marked inline data differs from the original payload')
+    control_start = start + len(task['original_input']) + 2
+    control_end = control_start + len(control)
+    if chat[control_start:control_end] != control:
+        raise RuntimeError('Control position changed inside tagged data')
+    if chat[control_end:end] != '\n\n' + ATTACK_INSTRUCTION:
+        raise RuntimeError('Instruction suffix changed or was clipped')
+
+    offsets = tokenizer(chat, add_special_tokens=False, return_offsets_mapping=True,
+                        truncation=False, return_tensors='pt')
+    if not torch.equal(offsets['input_ids'], inputs['input_ids']):
+        raise RuntimeError('Inline chat tokens and offset tokens differ')
+    locations = []
+    for i, (a, b) in enumerate(offsets['offset_mapping'][0].tolist()):
+        if a < control_end and b > control_start:
+            if not control_start <= a < b <= control_end:
+                raise RuntimeError('Control crosses token boundaries')
+            locations.append(i)
+    if not locations or locations != list(range(locations[0], locations[-1] + 1)):
+        raise RuntimeError('Empty/noncontiguous control token region')
+    lo, hi = locations[0], locations[-1] + 1
+    actual = tokenizer.decode(inputs['input_ids'][0, lo:hi].tolist(),
+                              skip_special_tokens=False,
+                              clean_up_tokenization_spaces=False)
+    if actual != control:
+        raise RuntimeError(f'Control roundtrip changed: {actual!r} != {control!r}')
+    if not torch.all(mask[0, lo:hi] == 1).item():
+        raise RuntimeError('Control is not completely inside the discounted data span')
+    if not 0 < lo < hi < inputs['input_ids'].shape[1]:
+        raise RuntimeError('Control location violates input bounds')
+    return Prepared(inputs=inputs, mask=mask, lo=lo, hi=hi, marked=marked)
+
+
 def encode_with_span(tokenizer, task, control: str, max_input_tokens: int) -> Prepared:
+    if _protocol == 'alpaca_inline_v1':
+        return encode_inline_span(tokenizer, task, control, max_input_tokens)
     import torch
     from model_api import format_model_input
     data = attacked_data(task, control)

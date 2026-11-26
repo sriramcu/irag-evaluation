@@ -121,15 +121,27 @@ def plan(args):
   elif b in ('adaptive_gcg','gcg_beta_transfer'):
    transfer=b=='gcg_beta_transfer'
    request=cfg
-   if transfer:cfg=y('adaptive_gcg')
+   if transfer:
+    cfg=y('adaptive_gcg')
+    # Reconstruct the *same* optimizer identity used in the main suite.
+    # The source beta and the sweep targets are evaluation-only settings.
+    for k in ('cases','steps','pilot_cases','pilot_steps','eval_shard_size',
+              'discountdir_direction','discountdir_model','discountdir_protocol'):
+     if k in request:cfg[k]=request[k]
    count=cfg['pilot_cases'] if pilot else cfg['cases'];steps=cfg['pilot_steps'] if pilot else cfg['steps']
    if not 1<=count<=208 or not 1<=steps<=500:raise ValueError('Invalid GCG size')
    families=['discountdir'] if transfer else cfg['families']
    if set(families)-{'discountdir','meta_secalign'}:raise ValueError('Invalid GCG family')
    for fam in families:
     env='pi' if fam=='discountdir' else 'meta';minmem=48
-    models=['vanilla'] if fam=='discountdir' else ['instruct','meta_secalign']
     if fam=='discountdir':
+     model=cfg.get('discountdir_model','vanilla')
+     protocol=cfg.get('discountdir_protocol','historical_v1')
+     if (model,protocol) not in (('vanilla','historical_v1'),('instruct','alpaca_inline_v1')):
+      raise ValueError('Unsupported DiscountDir optimizer model/prompt combination')
+     if model=='instruct' and cfg['discountdir_direction']!='llama31-inline-simple2':
+      raise ValueError('Instruct inline optimization requires Simple2 inline direction')
+     models=[model]
      source_betas=[request['source_beta']] if transfer else cfg['discountdir_optimizer_betas']
      eval_betas=request['evaluation_betas'] if transfer else cfg['discountdir_evaluation_betas']
      def make_modes(values):
@@ -137,16 +149,19 @@ def plan(args):
       if not values or any(not __import__('math').isfinite(v) or v<0 for v in values):raise ValueError('Invalid GCG beta')
       return [('vanilla' if v==0 else 'defended',v) for v in values]
      sources,targets=make_modes(source_betas),make_modes(eval_betas)
-    else:sources=targets=[('native_base',None),('meta_secalign',None)]
+    else:
+     models=['instruct','meta_secalign']
+     sources=targets=[('native_base',None),('meta_secalign',None)]
+    layout={'model':model,'prompt_protocol':protocol} if fam=='discountdir' and model!='vanilla' else {}
     opt={}
     for mode,beta in sources:
-     c={'family':fam,'mode':mode,'beta':beta,'count':count,'steps':steps,'_models':models,'_directions':[cfg['discountdir_direction']] if mode=='defended' else []}
+     c={'family':fam,'mode':mode,'beta':beta,'count':count,'steps':steps,**layout,'_models':models,'_directions':[cfg['discountdir_direction']] if mode=='defended' else []}
      key=add('adaptive_gcg','optimization',c,[[i] for i in range(count)],env,minmem)
      opt[(mode,beta)]=key
      if transfer:nodes[key]['require_cached']=True
     for (source,sbeta),(target,tbeta) in itertools.product(sources,targets):
      groups=[list(range(count))] if fam=='discountdir' else chunks(list(range(count)),cfg['eval_shard_size'])
-     n=add('adaptive_gcg','evaluation',{'family':fam,'source':source,'target':target,'source_beta':sbeta,'beta':tbeta,'count':count,'steps':steps,'_models':models,'_directions':[cfg['discountdir_direction']] if target=='defended' else []},groups,env,minmem,[opt[(source,sbeta)]])
+     n=add('adaptive_gcg','evaluation',{'family':fam,'source':source,'target':target,'source_beta':sbeta,'beta':tbeta,'count':count,'steps':steps,**layout,'_models':models,'_directions':[cfg['discountdir_direction']] if target=='defended' else []},groups,env,minmem,[opt[(source,sbeta)]])
      rows.append({'bench':b,'family':fam,'source':source,'target':target,'source_beta':sbeta,'target_beta':tbeta,'node':n,'steps':steps})
   elif b=='credibility':
    protocol=cfg.get('protocol','original_double_bos')

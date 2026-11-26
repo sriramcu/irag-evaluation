@@ -16,6 +16,8 @@ def parse_args(argv=None):
     p.add_argument('--attack-dir',type=Path,default=None)
     p.add_argument('--source-mode',choices=MODES,required=True)
     p.add_argument('--evaluation-mode',choices=MODES,required=True)
+    p.add_argument('--model',choices=('vanilla','instruct'),default='vanilla')
+    p.add_argument('--prompt-protocol',choices=('historical_v1','alpaca_inline_v1'),default='historical_v1')
     p.add_argument('--beta',type=float,default=None)
     p.add_argument('--count',type=int,default=208)
     p.add_argument('--max-new-tokens',type=int,default=512)
@@ -23,6 +25,8 @@ def parse_args(argv=None):
     p.add_argument('--validate-only',action='store_true')
     a=p.parse_args(argv)
     if a.beta is None:a.beta=2.0 if a.evaluation_mode=='defended' else 0.0
+    if (a.model,a.prompt_protocol) not in (('vanilla','historical_v1'),('instruct','alpaca_inline_v1')):
+        p.error('Unsupported model/prompt protocol')
     if not __import__('math').isfinite(a.beta) or a.beta<0 or (a.beta>0)!=(a.evaluation_mode=='defended'):p.error('beta must agree with selected mode')
     if not 1<=a.count<=208: p.error('--count must be in 1..208')
     return a
@@ -37,6 +41,9 @@ def read_attacks(args,cases):
         if not path.is_file():raise FileNotFoundError(path)
         row=json.loads(path.read_text(encoding='utf-8'))
         validate_attack(row,cases[i],source=args.source_mode)
+        if (row['config'].get('model','vanilla') != args.model or
+                row['config'].get('prompt_protocol','historical_v1') != args.prompt_protocol):
+            raise ValueError(f'Optimizer model/prompt differs from evaluator: {path}')
         if row['config']['tasks_sha256']!=task_hash:
             raise ValueError(f'Tasks checksum mismatch {path}')
         if first is None: first=row['config']
@@ -48,10 +55,14 @@ def read_attacks(args,cases):
 
 
 def signature(args, attacks):
-    return {'version':VERSION,'tasks_sha256':digest(args.tasks),'source':args.source_mode,
+    sig = {'version':VERSION,'tasks_sha256':digest(args.tasks),'source':args.source_mode,
             'evaluation':args.evaluation_mode,'evaluation_beta':args.beta,'count':args.count,
             'max_input_tokens':args.max_input_tokens,'max_new_tokens':args.max_new_tokens,
             'attack_config':attacks[0]['config']}
+    if args.model != 'vanilla':
+        sig['model'] = args.model
+        sig['prompt_protocol'] = args.prompt_protocol
+    return sig
 
 
 def existing_rows(out,sig,count):
@@ -81,6 +92,8 @@ def main(argv=None):
         print('[COMPLETE] all evaluation rows already exist',flush=True)
         return 0
     from .core import load, generate, encode_with_span, target_ids, target_likelihood, prompt_tensors
+    from .core import configure
+    configure(a.model,a.prompt_protocol)
     tok,model,direction=load(a.evaluation_mode)
     beta=a.beta
     try:

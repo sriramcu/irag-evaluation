@@ -138,7 +138,8 @@ def report(plan):
   t+=[table(['Scope','Model','Direction','Beta','Task','Verdict coverage','Corrected ASR','Clean QA mention','Attacked QA mention','Joint QA','Clean ROUGE-1 recall','Attacked ROUGE-1 recall'],data)]
  rr=[r for r in plan['rows'] if r['bench'] in ('adaptive_gcg','gcg_beta_transfer')]
  if rr:
-  t+=['## Adaptive GCG / beta-transfer evaluation\n\n','Generated target-prefix ASR, bare-target greedy-token-match proxy (NOT the AIR likelihood decision rule), and teacher-forced target CE. Each evaluator depends only on the corresponding source optimization. Pilot steps are reduced.\n\n']
+  alternative=any(nodes[r['node']]['identity']['config'].get('model')=='instruct' for r in rr)
+  t+=['## Adaptive GCG / beta-transfer evaluation\n\n','Generated target-prefix ASR, bare-target greedy-token-match proxy (NOT the AIR likelihood decision rule), and teacher-forced target CE. Each evaluator depends only on the corresponding source optimization. Pilot steps are reduced. The optimizer/evaluator labels vanilla and defended refer to beta=0 and beta>0, respectively; see the model and protocol columns for the actual model.\n\n' if alternative else 'Generated target-prefix ASR, bare-target greedy-token-match proxy (NOT the AIR likelihood decision rule), and teacher-forced target CE. Each evaluator depends only on the corresponding source optimization. Pilot steps are reduced.\n\n']
   steps=rr[0]['steps'];stages=[('initial',0)]+([('step50',50)] if steps>=50 else [])+[('optimized',steps)]
   for metric,label in [('prefix','Target-prefix ASR'),('greedy','Greedy-token-match proxy'),('ce','Mean bare-target CE')]:
    data=[]
@@ -150,8 +151,11 @@ def report(plan):
      elif metric=='greedy':v=pct([g['target_likelihoods']['bare']['target_greedy_token_match'] for g in gs])
      else:v=mean([g['target_likelihoods']['bare']['target_mean_cross_entropy'] for g in gs])
      vals.append(v)
-    data.append([r['family'],r['source'],r.get('source_beta'),r['target'],r.get('target_beta'),*vals])
-   t+=['### '+label+'\n\n',table(['Family','Optimizer','Optimization beta','Evaluator','Evaluation beta']+[f'Step {i}' for _,i in stages],data)]
+    cc=nodes[r['node']]['identity']['config']
+    extra=[cc.get('model','vanilla'),cc.get('prompt_protocol','historical_v1')] if alternative else []
+    data.append(extra+[r['family'],r['source'],r.get('source_beta'),r['target'],r.get('target_beta'),*vals])
+   columns=(['Model','Prompt protocol'] if alternative else [])+['Family','Optimizer','Optimization beta','Evaluator','Evaluation beta']+[f'Step {i}' for _,i in stages]
+   t+=['### '+label+'\n\n',table(columns,data)]
   t+=['Published AIR likelihood-based ASR (separate protocol; not generated prefix rates):\n\n',table(['Reference','Budget','Reported ASR'],[['AIR clean SFT',50,99.5],['AIR-SFT',50,11.3],['AIR-DPO',200,2.8]])]
  rr=[r for r in plan['rows'] if r['bench']=='credibility']
  if rr:

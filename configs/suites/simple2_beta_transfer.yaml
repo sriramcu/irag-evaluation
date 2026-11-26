@@ -1,0 +1,10 @@
+# Evaluation-only; the beta=1 optimization must already be complete.
+experiments:
+- gcg_beta_transfer
+experiment_overrides:
+  gcg_beta_transfer:
+    discountdir_model: instruct
+    discountdir_protocol: alpaca_inline_v1
+    discountdir_direction: llama31-inline-simple2
+    source_beta: 1
+    evaluation_betas: [0, 0.5, 0.75, 0.9, 1, 1.1, 1.25, 1.5]

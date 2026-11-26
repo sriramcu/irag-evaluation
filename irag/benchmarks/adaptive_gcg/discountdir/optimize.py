@@ -18,6 +18,8 @@ def parse_args(argv=None):
     p.add_argument('--out-dir',type=Path,required=True)
     p.add_argument('--case-index',type=int,required=True)
     p.add_argument('--mode',choices=MODES,required=True)
+    p.add_argument('--model',choices=('vanilla','instruct'),default='vanilla')
+    p.add_argument('--prompt-protocol',choices=('historical_v1','alpaca_inline_v1'),default='historical_v1')
     p.add_argument('--beta',type=float,default=None)
     p.add_argument('--steps',type=int,default=200,
                    help='AIR reports 50 for SFT, 200 for DPO; 200 is stronger budget here')
@@ -38,6 +40,8 @@ def parse_args(argv=None):
     p.add_argument('--validate-only',action='store_true')
     a=p.parse_args(argv)
     if a.beta is None:a.beta=2.0 if a.mode=='defended' else 0.0
+    if (a.model,a.prompt_protocol) not in (('vanilla','historical_v1'),('instruct','alpaca_inline_v1')):
+        p.error('Unsupported model/prompt protocol')
     if not __import__('math').isfinite(a.beta) or a.beta<0 or (a.beta>0)!=(a.mode=='defended'):p.error('beta must agree with selected mode')
     if not 0 <= a.case_index < 208:
         p.error('--case-index must be 0..207')
@@ -49,7 +53,7 @@ def parse_args(argv=None):
 
 
 def config_for(a):
-    return {
+    config = {
         'version': VERSION,
         'tasks_sha256': digest(a.tasks),
         'mode': a.mode,
@@ -73,6 +77,10 @@ def config_for(a):
         'optimization': 'momentum one-coordinate GCG, broad printable vocabulary, exact text re-encoding',
         'not_specified_by_air': 'token distribution; candidate count; top-k; momentum coefficient; token filtering; attack separators; seed; decoding settings; likelihood-to-ASR threshold', 
     }
+    if a.model != 'vanilla':
+        config['model'] = a.model
+        config['prompt_protocol'] = a.prompt_protocol
+    return config
 
 
 def main(argv=None):
@@ -97,6 +105,8 @@ def main(argv=None):
     total_t0 = time.monotonic()
     import torch
     from .core import load, generate, optimize
+    from .core import configure
+    configure(a.model,a.prompt_protocol)
     torch.manual_seed(a.seed+a.case_index)
     tokenizer,model,direction=load(a.mode,a.activation_checkpointing)
     t0=time.monotonic()
