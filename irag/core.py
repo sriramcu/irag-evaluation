@@ -133,7 +133,7 @@ def plan(args):
    families=['discountdir'] if transfer else cfg['families']
    if set(families)-{'discountdir','meta_secalign'}:raise ValueError('Invalid GCG family')
    for fam in families:
-    env='pi' if fam=='discountdir' else 'meta';minmem=48
+    env='pi' if fam=='discountdir' else 'meta';minmem=24 if transfer and fam=="discountdir" else 48
     if fam=='discountdir':
      model=cfg.get('discountdir_model','vanilla')
      protocol=cfg.get('discountdir_protocol','historical_v1')
