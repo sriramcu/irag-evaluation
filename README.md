@@ -29,12 +29,42 @@ If `git apply --check` fails, stop and inspect local changes; do not force apply
 | Suite | Workload | Default configurations |
 | --- | --- | --- |
 | `main` | Six historical workbook families | Historical grid, unchanged |
-| `full_bipia` | 341 contexts, 12,276 attacks, four tasks, 12 selected attack variants × 3 positions | Instruct, beta 0/1/2 |
+| `full_bipia` | 341 contexts, 12,276 attacks, four tasks, 12 selected attack variants × 3 positions | Instruct, configured beta(s) |
+| `full_bipia_baselines` | Same prepared expanded BIPIA cases | Vanilla SFT, ISE, ASIDE, Meta-SecAlign-8B; no DiscountDir hook |
 | `full_sep` | 9,160 pairs / 18,320 prompts | Instruct, beta 0/1/2 |
 | `beta_transfer` | Cached DD optimization → arbitrary evaluation betas | Source beta=2, eval 0/1/1.5/1.75/1.9/2/2.1/2.25 |
 | `official_bipia_text` | 350 contexts / 78,750 attacks, optional upstream data + local judge | Instruct, beta 0/1/2; disabled until assets and judge configured |
 
 The `full_bipia` suite is the historical expanded **programmatic subset**, not the full official text benchmark. Both use the BIPIA family code, but their dataset and metric identities are distinct. `full_sep` uses all prepared SEP pairs. Larger-suite grids are initial choices, configurable independently of main. Their pilot covers each task family (BIPIA) or matched pair (SEP).
+
+### Expanded BIPIA fixed baselines
+
+```bash
+python -m irag plan --suite full_bipia_baselines --pilot
+python -m irag run --suite full_bipia_baselines --pilot
+# Verify the 4/4 validated pilot report, then:
+python -m irag plan --suite full_bipia_baselines
+python -m irag run --suite full_bipia_baselines
+```
+
+The additive suite uses the existing `bipia_full` cases and shard size, not
+`bipia_official_text`. Four native checkpoints, beta=0 and no direction;
+each full node has 12,617 records in 198 shards (792 total). Each pilot has
+148 records (one context per task, one clean + 36 attacks each).
+Vanilla/ISE/ASIDE use their existing ASIDE formatter and architectures,
+including separate native segments for ISE/ASIDE. For abstract summarization,
+the vendored builder's trusted instruction is completed with its original
+explicit request, "Concisely summarize the news." Meta uses the same
+pinned vLLM adapter and user/input format as historical WebQA with task-specific
+trusted instructions. No attack/context regeneration or new model required.
+These are native-method comparisons on matched data and scoring, not
+identical prompt strings across models. Generation is greedy with a 1024-token
+output cap; native inputs must fit 4096 and Meta must fit its 4096 total budget.
+
+The existing `bipia_full.yaml`, Instruct beta identities and caches are unchanged.
+The report includes a pooled table (all-task corrected ASR, three-QA-task
+clean/attacked gold mention and joint QA). For the two-panel slide, take
+Corrected ASR and Attacked QA mention. Do not include abstract ROUGE in QA utility.
 
 ### Optional GCG beta-transfer suite
 

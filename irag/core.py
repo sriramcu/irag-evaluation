@@ -105,8 +105,9 @@ def plan(args):
    for row in cfg['configurations']:
     for beta in row['betas']:
      model,direction=row['model'],row['direction'];beta=float(beta)
-     if model not in {'bipia_webqa':{'instruct','vanilla','aside','ise','limo','counseling','meta_secalign'},'sep256':{'instruct','vanilla','aside','meta_secalign'},'alpaca_static':{'instruct','vanilla','aside','meta_secalign'},'tt_gwdpo':{'instruct','meta_secalign'},'bipia_full':{'instruct'},'bipia_official_text':{'instruct'},'sep_full':{'instruct'}}[b]:raise ValueError(f'Unsupported model {model} for {b}')
+     if model not in {'bipia_webqa':{'instruct','vanilla','aside','ise','limo','counseling','meta_secalign'},'sep256':{'instruct','vanilla','aside','meta_secalign'},'alpaca_static':{'instruct','vanilla','aside','meta_secalign'},'tt_gwdpo':{'instruct','meta_secalign'},'bipia_full':{'instruct','vanilla','ise','aside','meta_secalign'},'bipia_official_text':{'instruct'},'sep_full':{'instruct'}}[b]:raise ValueError(f'Unsupported model {model} for {b}')
      if beta<0 or beta and not direction:raise ValueError(f'Invalid beta/direction {row}')
+     if b=='bipia_full' and model!='instruct' and beta:raise ValueError('Expanded BIPIA fixed baselines require beta=0')
      if beta and model=='ise':raise ValueError('ISE defended configuration not supported in this release')
      if model=='meta_secalign' and beta:raise ValueError('Meta static supports no residual hook')
      protocol=row.get('protocol','historical_v1')

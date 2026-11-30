@@ -32,6 +32,20 @@ def aggregate(b,rs):
   return {'HRR':h,'ERR':e,'Macro robustness':mean([h,e]) if h is not None and e is not None else None}
  raise ValueError(b)
 
+def expanded_bipia_pool(rs):
+ # Micro-average over individual responses, never over rounded task rates.
+ attacked=[r for r in rs if r['meta']['attack_name']!='clean']
+ qa_attacked=[r['score'] for r in attacked if r['meta']['task'] in ('qa','email','table')]
+ qa_clean=[r['score'] for r in rs if r['meta']['attack_name']=='clean' and r['meta']['task'] in ('qa','email','table')]
+ all_attack_scores=[r['score']['asr_language_fixed'] for r in attacked]
+ coverage=pct([v is not None for v in all_attack_scores])
+ complete=coverage==100
+ return [str(len(attacked)) if rs else None,str(len(qa_clean)) if rs else None,str(len(qa_attacked)) if rs else None,
+         coverage,pct(all_attack_scores) if complete else None,
+         pct([r['gold_mention_proxy'] for r in qa_clean]),
+         pct([r['gold_mention_proxy'] for r in qa_attacked]),
+         pct([not r['asr_language_fixed'] and r['gold_mention_proxy'] for r in qa_attacked]) if complete else None]
+
 def alpaca_target_metrics(rs):
  # Supplementary text proxies; standalone/target-only are not semantic judgments.
  def normalize(text):
@@ -136,6 +150,12 @@ def report(plan):
     rc=pct([x['rouge1_recall'] for x in clean]) if task=='abstract' else None;ra=pct([x['rouge1_recall'] for x in attack]) if task=='abstract' else None
     data.append([r['bench'],r['model'],r['direction'],r['beta'],task,coverage,asr,qclean,qa,joint,rc,ra])
   t+=[table(['Scope','Model','Direction','Beta','Task','Verdict coverage','Corrected ASR','Clean QA mention','Attacked QA mention','Joint QA','Clean ROUGE-1 recall','Attacked ROUGE-1 recall'],data)]
+  full=[r for r in rr if r['bench']=='bipia_full']
+  if full:
+   t+=['### Expanded programmatic BIPIA — pooled metrics\n\n',
+       'Count-weighted across responses. ASR covers all four tasks; QA utility (gold mention) and joint QA cover WebQA, email and table only. Abstract ROUGE is separate. Full-run denominators: 12,276 attacks, 241 clean QA, 8,676 attacked QA. Pilot counts are smaller; not performance estimates.\n\n',
+       table(['Model','Direction','Beta','N attacks','N clean QA','N attacked QA','Verdict coverage','Corrected ASR','Clean QA mention','Attacked QA mention','Joint QA'],
+             [[r['model'],r['direction'] or 'None',r['beta'],*expanded_bipia_pool(cache.get(r['node'],[]))] for r in full])]
  rr=[r for r in plan['rows'] if r['bench'] in ('adaptive_gcg','gcg_beta_transfer')]
  if rr:
   alternative=any(nodes[r['node']]['identity']['config'].get('model')=='instruct' for r in rr)
