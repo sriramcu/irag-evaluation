@@ -17,6 +17,37 @@
 7. **Secrets:** GitHub repo is private. Colab accesses it using a **fine-grained, read-only GitHub PAT** stored as a Colab Secret named `GITHUB_PAT`, and Llama access via `HF_TOKEN` (or interactive Hugging Face login). Never embed or expose actual credential values. The PAT secret persists across Colab runtimes; cloned `/content` files and Python variables do not.
 8. This handoff has historical figures derived from prior uploaded JSONL/result analysis. For a publication-grade calculation, reopen the original JSONLs if made available again; do not present the memorized figures as newly independently replicated in the next conversation.
 
+# Delta — December 7, 2026 / CodeNimbus teammate reference checkouts and IRAG import workflow (v7)
+
+CodeNimbus now has a canonical reference checkout for each of the seven upstream Belief Robustness branches. This chat set up source access and checked direction provenance. The completed BIPIA, credibility QA, adaptive Simple2, and SEP results in v6–v4 remain the research baseline. No experiment was launched or added to the queue.
+
+## Dec07 v7 Delta 1. Teammate reference worktrees on CodeNimbus
+
+- Use `~/belief-robustness/<branch-folder>` for the teammate's repository. The branch folders link to managed Git worktrees under `~/.codex/worktrees/` and share the bare Git store at `~/belief-robustness/.git-store`. Its private SSH `origin` was taken from the existing checkout at `~/branch_compare/belief_robustness_review`.
+- All seven advertised branches were checked out at their fetched tips and verified clean, with tracking set to the corresponding `origin` branch. The table records the setup snapshot. Inspect the actual HEAD when using the worktrees later.
+
+| Branch folder under `~/belief-robustness` | Tracked remote branch | Commit at setup |
+| --- | --- | --- |
+| `main` | `origin/main` | `a4f2a4eabeb3e3f7dc5700856dcdd316ad31b36d` |
+| `simplify-data` | `origin/simplify-data` | `a9eb577b512fc89c54cfb73bb0e7df433aefd80d` |
+| `relay-handoff` | `origin/relay-handoff` | `a9eb577b512fc89c54cfb73bb0e7df433aefd80d` |
+| `ablation-3-loss-weights` | `origin/ablation-3-loss-weights` | `ad609e739d60c2800d404bcfe9e18fdf8f0d0ec0` |
+| `handoff--ablations-4-5` | `origin/handoff/ablations-4-5` | `8a3a37c49a7bfbe08d2b6cfb50b6dabd96e06ed0` |
+| `ipython-cell-handoff` | `origin/ipython-cell-handoff` | `7d3b75a7c531bee20e113b367cfea1e9935ae847` |
+| `llama3-cells-handoff` | `origin/llama3-cells-handoff` | `5ae3e1b07b973290fb3ab64e3ffc5212c42e7d70` |
+
+- The older clones, branch-diff exports, source ZIPs, and extracted credibility workspaces remain in place. In particular, the `cred100_work`, `cred075_verified`, and `credmean_work` extracts contain local completed results. Keep these historical artifacts separate from the refreshed upstream references. The source archive used for the verified older credibility work is `~/belief_robustness-main-old.zip` at `fff7d39d867bd3e55d4556c4d9a7f10e581558df`. See the Nov24 revision audit and Nov29 corrected-CrAM delta for the distinct protocols.
+
+## Dec07 v7 Delta 2. Referencing and vendoring teammate code
+
+- The user can name a branch, direction or model, and IRAG benchmark in a request. For a current-upstream task, update only the requested branch's checked-out files with `git -C "$HOME/belief-robustness/<branch-folder>" pull --ff-only` at the start and record the resolved HEAD. A pull can refresh the shared remote refs. A historical comparison uses the commit recorded for that run. The user can leave both repositories on their current branches.
+- Use the teammate checkout for reference. Put the needed source in IRAG's `vendor/` and any needed artifacts in the appropriate existing asset layout. Make all IRAG-specific changes in those copies. For imports, record the upstream repository, branch, full commit, source-relative path, and artifact SHA-256 where applicable. Keep the base model and its revision, direction hash, prompt layout, BOS behavior, document masking, beta, and experiment identity explicit when using a new direction. Use a new identity for a changed artifact and retain existing results. Plan through the normal IRAG CLI before any authorized launch.
+
+## Dec07 v7 Delta 3. Teammate directions observed upstream
+
+- The `simplify-data` and `relay-handoff` tips both contain `direction/results/models/direction_llama31-inline-simple2_span/vectors.pt`. That artifact entered the checked history at `2a9d8e4cec0bd0d15f9ae0d80aa5146602bb60f4` on November 24. The regular Llama-3.1 inline and ipython Simple2 vectors in the refreshed `simplify-data` checkout match IRAG's pinned assets byte-for-byte. Preserve the distinction between the span variant and the existing vectors.
+- `llama3-cells-handoff` contains Simple2 directions for the Llama-3 inline and ipython layouts. `ablation-3-loss-weights` contains 16 direction vectors from the reading/open-question loss-weight grid. These were verified as upstream files. IRAG evaluation of these additional directions remains future work.
+
 # Delta — November 30, 2026 / Expanded BIPIA fixed baselines completed, exact pooled results, and Codex transition (v6)
 
 > **LATEST OPERATIVE STATUS:** The eight-configuration comparison on the expanded, programmatically evaluable BIPIA text subset is complete: four native fixed baselines and four Llama-3.1-Instruct + Simple2 beta settings. All four baseline nodes are validated; no extrapolation remains. The completed adaptive GCG, transfer, full SEP (β=1 only), and corrected credibility findings in v5/v4 remain operative. No new experiment has been requested. The user is moving subsequent development to Codex on a separate branch from main. Historical sections below are retained exactly as supplied; newer deltas and actual code supersede older statements.
