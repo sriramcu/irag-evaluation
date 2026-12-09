@@ -17,6 +17,18 @@
 7. **Secrets:** GitHub repo is private. Colab accesses it using a **fine-grained, read-only GitHub PAT** stored as a Colab Secret named `GITHUB_PAT`, and Llama access via `HF_TOKEN` (or interactive Hugging Face login). Never embed or expose actual credential values. The PAT secret persists across Colab runtimes; cloned `/content` files and Python variables do not.
 8. This handoff has historical figures derived from prior uploaded JSONL/result analysis. For a publication-grade calculation, reopen the original JSONLs if made available again; do not present the memorized figures as newly independently replicated in the next conversation.
 
+# Delta — December 8, 2026 / Course report follow-up (v9)
+
+## Dec08 v9 Delta 1. Final course-report edits
+
+- The Overleaf clone is at ~/irag-evaluation/overleaf-final-report/6b174eff63f64338a9bd6ae7. Checked main at 3642ff9c92e0b7e7c987f1a7fffbab94caa2d599, clean and matching the local origin/main ref. The PDF compiled locally from that checkout. Keep subsequent changes additive and preserve teammates' prose, figures and TODOs unless the user requests specific changes. The user deferred trimming to the team and asked to avoid internal direction-version names in course-report prose.
+- The compressed credibility paragraph in sections/07_qa_results.tex now cites Table 2 (tab:gpt) for David's standard-mapping EM values, 29.1% NQ and 61.6% TriviaQA. It identifies IRAG's compressed scores as coming from a separate run. Preserve v8's paired IRAG results for research comparisons. The Appendix C edit now names the plain misinformation control and defines its outcome as choosing the low-scored document's false answer.
+- Appendix G (sections/G_additional_benchmarks.tex, compiled Table 6 on page 13) compares the same Llama-3.1-8B-Instruct checkpoint at β=0 and β=1 for AlpacaFarm static ASR, Tensor Trust macro robustness, SEP-256 conditional separation and adaptive GCG target-prefix ASR. The table deliberately uses SEP-256 and only the two Instruct settings. Sources are reports/main/1795652319169470010-3bd31b.md and reports/main/1795728623262062542-9a8d64.md. Appendix E remains the fixed-guess transfer figure. The separate team wording edits to Appendices D and E do not change their experimental provenance. D's QA judge was a single unblinded LLM, and E's two-effect interpretation remains a hypothesis from one fixed optimization strength.
+
+## Dec08 v9 Delta 2. Coverage of Purab's compression code
+
+- The batch script at the v8-pinned Purab checkout configures the floor and mean-matched methods for both inline and tool layouts. Each unfiltered setting uses the 4,500 checked-in cases, including 300 actual injection cases and 300 only-source cases with score 1/5. The additional 2/5–4/5 only-source sweep described in the report is outside the checked-in dataset. Appendix C gives compressed and mean-matched results only for the plain control. The informative omitted comparison is standard versus compressed on Purab's injection cases. The configuration establishes coverage, and completion remains unverified without those outputs. See v8 for the interpretation of the reported plain control.
+
 # Delta — December 8, 2026 / Purab reference checkout and compressed-range comparison (v8)
 
 ## Dec08 v8 Delta 1. Purab's Reliability Attack Bench checkout
