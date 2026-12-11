@@ -17,6 +17,45 @@
 7. **Secrets:** GitHub repo is private. Colab accesses it using a **fine-grained, read-only GitHub PAT** stored as a Colab Secret named `GITHUB_PAT`, and Llama access via `HF_TOKEN` (or interactive Hugging Face login). Never embed or expose actual credential values. The PAT secret persists across Colab runtimes; cloned `/content` files and Python variables do not.
 8. This handoff has historical figures derived from prior uploaded JSONL/result analysis. For a publication-grade calculation, reopen the original JSONLs if made available again; do not present the memorized figures as newly independently replicated in the next conversation.
 
+# Delta — December 10, 2026 / Belief Robustness branch-folder access (v13)
+
+## Dec10 v13 Delta 1. Link the new branch into the canonical checkout folder
+
+- Added `~/belief-robustness/codex--sriram-simple2-aside-repro` using the existing convention that encodes a slash in branch names as `--`. It is a symlink to `~/.codex/worktrees/belief-robustness-simplify-data/belief-robustness`, the existing checkout on `codex/sriram-simple2-aside-repro`.
+- This exposes the branch under the reference-repository folder without creating a second worktree or copying files. The branch has the existing uncommitted training/code/README changes; they are still there and can be committed by the user from either path. The IRAG artifacts and configs are separate copies in this repository.
+
+# Delta — December 10, 2026 / ASIDE direction identity naming and source-branch notes (v12)
+
+## Dec10 v12 Delta 1. Register the ASIDE Simple2-style vector by provenance
+
+- **Naming correction to v11:** the Instruct vector is an independent reproduction of David's inline Simple2 direction, so retain `llama31-inline-simple2-sriram-repro`. The ASIDE vector is an ASIDE-format adaptation of the Simple2 training recipe; there is no matching David ASIDE Simple2 vector to reproduce. Register it as `aside-simple2-sriram-seed0` with model key `aside`. This names the vector by model/layout, owner and seed while allowing its use in transfer experiments. V11's earlier temporary name `aside-simple2-sriram-repro` is historical and superseded.
+- Renamed the IRAG asset to `assets/vectors/aside-simple2-sriram-seed0.pt`; its bytes and SHA-256 remain unchanged (`b6fd9056e5e97280ae8d0e356f925e17b359aec6cf07545afe9de435d326adb4`). Updated `configs/directions.yaml`, `configs/assets.json`, `assets/vectors/README.md`, and `docs/research/CURRENT.md`. No experiment configs or results used the temporary ID.
+- Updated the source branch's `sriram-repro/README.md` with successful full-job IDs (Instruct 37841, ASIDE 37840), H100 PCIe allocation evidence, output hashes, checkpoints, the Instruct cosine comparison, and the fact that ASIDE has no teammate-side matched vector. The README also distinguishes an Instruct reproduction from an ASIDE Simple2-style training run. The source worktree remains uncommitted for the user to commit and push.
+- No retraining or IRAG evaluation was performed during this documentation/naming update. The two vector files still pass their registry/hash checks; active research handoff and index were refreshed.
+
+# Delta — December 10, 2026 / Simple2 vectors independently reproduced and registered (v11)
+
+## Dec10 v11 Delta 1. Trained Simple2 direction artifacts in IRAG
+
+- Copied the completed vectors from David's `belief-robustness` reference repository worktree at `/mnt/shared/gpfs/home/sriramc2/.codex/worktrees/belief-robustness-simplify-data/belief-robustness`, branch `codex/sriram-simple2-aside-repro`, base/source HEAD `a9eb577b512fc89c54cfb73bb0e7df433aefd80d`. The source worktree was dirty during training; relevant changes included `direction/scripts/build_stance_rows.py`, `direction/scripts/train_direction.py`, `seplib/stance.py`, and row/training launch scripts. This provenance is a base commit plus recorded worktree changes, not a clean committed revision.
+- **Instruct inline Simple2:** source `direction/results/models/sriram-repro/instruct-inline-simple2/vectors.pt`; IRAG artifact `assets/vectors/llama31-inline-simple2-sriram-repro.pt`; SHA-256 `08b7df7833eebee752e0e0eff9f0528fcce96432a1c31130416046603547b3a9`. Model `meta-llama/Llama-3.1-8B-Instruct`, snapshot `0e9e39f249a16976918f6564b8830bc894c89659`; seed 0, lr 0.0005, 2 epochs, batch size 4 × accumulation 4, max length 1400, read/open weights 3, 644 steps. Generated training-row hashes are recorded in the source worktree's `sriram-repro/results/row-hashes-instruct-inline.sha256`.
+- **ASIDE Simple2 style:** source `direction/results/models/sriram-repro/aside-simple2/vectors.pt`; IRAG artifact `assets/vectors/aside-simple2-sriram-repro.pt`; SHA-256 `b6fd9056e5e97280ae8d0e356f925e17b359aec6cf07545afe9de435d326adb4`. Model `ISTA-MLCV/Llama_3.1_8b_aside`, snapshot `324a3b5e009cd00a2e8b533fd8562ee12f72bf94`; same seed and training hyperparameters, 644 steps. Its stance rows use the response-prefix format (`Response: (` for A/B, `Response:` for Yes/No), with the released ASIDE checkpoint's native prompt format. Row hashes are in `sriram-repro/results/row-hashes-aside.sha256` in the source worktree.
+- Registered as direction IDs `llama31-inline-simple2-sriram-repro` and `aside-simple2-sriram-repro` in `configs/directions.yaml`, and pinned in `configs/assets.json`. Future configs pair them with model keys `instruct` and `aside`, respectively. `assets/vectors/README.md` explains selection. Original `llama31-inline-simple2` and legacy `aside` vectors were not replaced.
+- Instruct vector comparison to David's original inline Simple2 seed-0 vector (SHA-256 `95767e7a5ac7d45d472d9b2816175adff9705fde617f9ae706593e605bf33bb3`): mean cosine across 31 active layers 0.85354 (median 0.89344, min 0.58936, max 0.93595), flattened cosine 0.87298, mean per-layer norm ratio 0.99589. David's seed-0 vs seed-1 baseline had mean active-layer cosine 0.78531 / flattened cosine 0.80489, so the new result is consistent with observed seed variation but is not identical. No matching David ASIDE Simple2 vector was available for direct comparison.
+- These vectors have **not** been evaluated in an IRAG benchmark campaign. Their registration and hashes were checked locally; the user may request manual similarity or benchmark evaluation separately. No experiment, training, or cache mutation was performed in IRAG.
+
+# Delta — December 9, 2026 / Legacy direction pilot provenance and repository lineage (v10)
+
+## Dec09 v10 Delta 1. Original Vanilla and ASIDE direction evaluations in the IRAG pipeline
+
+- **Correction to the recent discussion:** IRAG already supported the original `vanilla.pt` and `aside.pt` directions on native model paths. The completed pipeline pilot `1795583070182369414-aa49ed` (Git `ee0d0ef1d29159c7ff5e286e9648c1ef386e078b`) validated 274/274 nodes. Its report records Vanilla direction on Vanilla and ASIDE checkpoints for BIPIA WebQA, SEP-256, and AlpacaFarm static; ASIDE direction on the ASIDE checkpoint for BIPIA WebQA. See `reports/pilots/1795583070182369414-aa49ed.md`.
+- This evidence is **pilot-only**, explicitly not performance estimates. No checked-in full-scale report in `reports/main/` was found using the original Vanilla or ASIDE direction vectors. Later full Simple2 results are a different direction/model setup (Simple2 on stock Instruct). Do not describe the pilot as completed full benchmark evaluation.
+
+## Dec09 v10 Delta 2. Workbook and historical repository provenance
+
+- The root workbook `IRAG First Direction Results.xlsx` contains notes identifying historical teammate results and unavailable historical raw outputs. `IRAG_Result_Tables_Main_Simple2_v3.xlsx` retains historical controls alongside later Simple2 results. `docs/workbook_reference.md` explicitly treats the historical workbook as reference material, not cached experiment results. Do not infer a workbook cell's producing repository without a matching report/attempt manifest.
+- The source manifests `assets/datasets/bipia_full/manifest.json` and `assets/datasets/sep_full/manifest.json` retain absolute source paths under `~/rag-instruction-conflicts`; these record dataset source provenance, not the origin of benchmark result generations. Earlier handoff sections document `rag-instruction-conflicts` as the historical pre-pipeline entry point. The active IRAG evaluation workflow is this repository's pipeline.
+
 # Delta — December 8, 2026 / Course report follow-up (v9)
 
 ## Dec08 v9 Delta 1. Final course-report edits

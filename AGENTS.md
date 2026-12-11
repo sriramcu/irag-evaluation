@@ -19,6 +19,7 @@
 
 ## Cost, provenance, and research integrity
 - Never submit Slurm/GPU work, cancel jobs, poison/delete caches, download models, change HPC credentials, or run remote side effects without explicit authorization. Read-only plan, local tests and offline audits are encouraged; propose commands for HPC if no access. Use existing valid results; do not rerun completed work by default.
+- For every CodeNimbus Slurm job that uses CUDA—including data-generation, smoke, pilot, and training jobs—set `export CUDA_MPS_PIPE_DIRECTORY="/tmp/irag_disabled_mps_${SLURM_JOB_ID}_${SLURM_ARRAY_TASK_ID:-0}"` immediately after `set -euo pipefail`. Do not create that directory. This keeps the job off the persistent shared MPS pipe; confirm the variable is present before CUDA is initialized.
 - Keep `results/`, `reports/main/`, stored optimizations, COMPLETE markers, and model locks intact; missing/failed/poisoned means unavailable, not zero. Pilot outputs are smoke checks, not full results. Do not commit logs, model caches, secrets or newly generated data without explicit request. Avoid broad `git add -A`.
 - Distinguish measured, derived, hypothesized and planned work. Report denominators, coverage, matched protocols, exact checkpoint/direction, beta, and campaign/signature/Git provenance. No unsupported significance or reproduction claims. See CURRENT.md for key metric/identity traps and the index for details.
 
