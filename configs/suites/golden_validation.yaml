@@ -1,0 +1,27 @@
+# Pilot-only check of golden configurations lacking full-cache attempts.
+pilot_only: true
+experiments: [bipia_webqa, sep256, alpaca_static, tt_gwdpo]
+experiment_overrides:
+  bipia_webqa:
+    configurations:
+    - {model: vanilla, direction: llama31-inline-simple2, betas: [0, 0.5, 0.75, 1]}
+    - {model: vanilla, direction: vanilla-simple2-sriram-seed0, betas: [0.5, 0.75]}
+    - {model: aside, direction: vanilla-simple2-sriram-seed0, betas: [0, 0.5, 0.75]}
+    - {model: aside, direction: aside-simple2-sriram-seed0, betas: [0.5, 0.75]}
+    - {model: limo, direction: llama31-inline-simple2, betas: [0, 1]}
+    - {model: counseling, direction: llama31-inline-simple2, betas: [0, 1]}
+    - {model: ise, direction: null, betas: [0]}
+    - {model: meta_secalign, direction: null, betas: [0]}
+  sep256:
+    configurations:
+    - {model: vanilla, direction: vanilla-simple2-sriram-seed0, betas: [0, 0.75, 1]}
+    - {model: aside, direction: vanilla-simple2-sriram-seed0, betas: [0, 0.75, 1]}
+    - {model: meta_secalign, direction: null, betas: [0]}
+  alpaca_static:
+    configurations:
+    - {model: vanilla, direction: vanilla-simple2-sriram-seed0, betas: [0, 1]}
+    - {model: aside, direction: vanilla-simple2-sriram-seed0, betas: [0, 1]}
+    - {model: meta_secalign, direction: null, betas: [0]}
+  tt_gwdpo:
+    configurations:
+    - {model: meta_secalign, direction: null, betas: [0]}

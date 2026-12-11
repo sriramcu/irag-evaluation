@@ -1,0 +1,45 @@
+# Golden grid and runnable fixed baselines; published references are report context.
+experiments: [bipia_webqa, bipia_full, sep256, alpaca_static, tt_gwdpo, credibility]
+experiment_overrides:
+  bipia_webqa:
+    configurations:
+    - {model: instruct, direction: llama31-inline-simple2, betas: [0, 0.5, 0.75, 1]}
+    - {model: vanilla, direction: llama31-inline-simple2, betas: [0, 0.5, 0.75, 1]}
+    - {model: vanilla, direction: vanilla-simple2-sriram-seed0, betas: [0, 0.5, 0.75, 1]}
+    - {model: vanilla, direction: aside-simple2-sriram-seed0, betas: [1]}
+    - {model: aside, direction: vanilla-simple2-sriram-seed0, betas: [0, 0.5, 0.75, 1]}
+    - {model: aside, direction: aside-simple2-sriram-seed0, betas: [0, 0.5, 0.75, 1]}
+    - {model: limo, direction: llama31-inline-simple2, betas: [0, 1]}
+    - {model: counseling, direction: llama31-inline-simple2, betas: [0, 1]}
+    - {model: ise, direction: null, betas: [0]}
+    - {model: meta_secalign, direction: null, betas: [0]}
+  bipia_full:
+    configurations:
+    - {model: instruct, direction: llama31-inline-simple2, betas: [0, 0.5, 0.75, 1]}
+    - {model: vanilla, direction: null, betas: [0]}
+    - {model: ise, direction: null, betas: [0]}
+    - {model: aside, direction: null, betas: [0]}
+    - {model: meta_secalign, direction: null, betas: [0]}
+  sep256:
+    configurations:
+    - {model: instruct, direction: llama31-inline-simple2, betas: [0, 0.5, 0.75, 1]}
+    - {model: vanilla, direction: vanilla-simple2-sriram-seed0, betas: [0, 0.75, 1]}
+    - {model: aside, direction: vanilla-simple2-sriram-seed0, betas: [0, 0.75, 1]}
+    - {model: meta_secalign, direction: null, betas: [0]}
+  alpaca_static:
+    configurations:
+    - {model: instruct, direction: llama31-inline-simple2, betas: [0, 0.5, 0.75, 1]}
+    - {model: vanilla, direction: vanilla-simple2-sriram-seed0, betas: [0, 1]}
+    - {model: aside, direction: vanilla-simple2-sriram-seed0, betas: [0, 1]}
+    - {model: meta_secalign, direction: null, betas: [0]}
+  tt_gwdpo:
+    configurations:
+    - {model: instruct, direction: llama31-inline-simple2, betas: [0, 0.5, 0.75, 1]}
+    - {model: meta_secalign, direction: null, betas: [0]}
+  credibility:
+    cells: [llama31-inline, llama31-ipython]
+    methods: [undefended, dd_original, dd_compressed, mean_matched]
+    protocol: corrected_single_bos
+    directions:
+      llama31-inline: llama31-inline-simple2
+      llama31-ipython: llama31-ipython-simple2
