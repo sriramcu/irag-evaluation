@@ -1,10 +1,21 @@
-# Research grid names
+# Research grid priorities
 
-These names identify the agreed scope for future discussions. Inclusion describes a desired or existing configuration, not evidence that every run is complete. Check actual campaign artifacts and protocols before reporting or planning results.
+See [Silver and Bronze evaluation guide](GRID_RUNS.md) for the runnable suites, grouped controls and offline grading procedure. Implementation and pilot planning do not establish performance.
+
+Choose the tier by the question a comparison answers. Track completion and evidence provenance separately. A completed study can satisfy a tier without new inference. A planned comparison still needs a protocol, a cache check and explicit authorization before launch.
+
+| Tier | Research question | Scope |
+| --- | --- | --- |
+| Golden | What are the main results? | Core Simple2 comparisons and matched baselines |
+| Silver | Could a missing control change the interpretation? | Adaptive robustness, matched full SEP and utility checks |
+| Bronze | Does the finding generalize? | Additional strengths, transfer, layouts and joint evaluations |
+| Copper | Where does the method fail? | Exploratory stress tests and diagnostics |
+
+Pilots and smoke runs sit outside the four tiers. They check execution only. Identify historical vectors, recovered summaries, teammate runs and published references by source. Their presence in a workbook creates no obligation to rerun them.
 
 ## Golden grid
 
-The following Simple2 configurations, excluding full SEP:
+The following rows preserve the scope of [the Golden suite](../../configs/suites/golden.yaml). Full SEP has separate priorities below.
 
 | Benchmark | Checkpoint + direction trained on | Strength β |
 | --- | --- | --- |
@@ -20,16 +31,18 @@ The following Simple2 configurations, excluding full SEP:
 | Tensor Trust | Instruct + Instruct | 0, 0.5, 0.75, 1 |
 | Credibility QA | Instruct + Instruct, inline and tool layouts | Score-dependent: standard, compressed and mean-matched |
 
-Vanilla denotes the ASIDE paper's Vanilla SFT checkpoint. At β=0, a checkpoint is undefended and its baseline is shared across direction choices when the other protocol and identity details match. Credibility includes its applicable undefended and passage-removal controls. Preserve the established dataset, prompt and scoring protocols; equal labels do not establish cache or experimental equivalence.
+Vanilla denotes the ASIDE paper's Vanilla SFT checkpoint. At β=0 the steering direction is inactive and any native defense remains active. Share baselines across directions only when the checkpoint, data, prompt, decoding, scoring and cache identity match. Keep the corrected single-BOS credibility layouts separate and include their undefended, passage-removal and mean-matched controls.
+
+**AlpacaFarm reporting.** Show the [completed prompt comparison](../../reports/main/1795718270695979778-f6316e.md) alongside the standard Instruct rows at β=0, .5, .75 and 1. The Golden suite uses standard roles. The companion `alpaca_inline_v1` layout also appears in the Instruct adaptive study. Across 832 static cases per arm, β=0 substring ASR was 84.01% with standard roles and 50.96% inline. Roles, delimiters and hierarchy guidance changed together. Keep the layouts separate when attributing a steering effect. This reporting decision adds no suite rows.
 
 ### Golden grid baselines
 
 | Benchmark | Our or teammate-evaluated comparison | Published reference |
 | --- | --- | --- |
 | Expanded BIPIA | Instruct β=0; Vanilla SFT, ISE, ASIDE, and Meta-SecAlign fixed baselines | ASIDE paper full BIPIA-text values, different scope |
-| BIPIA WebQA | Undefended Instruct, Vanilla SFT, ASIDE, LIMO and Counseling; ISE and Meta-SecAlign | ASIDE paper full BIPIA-text values, different scope |
-| SEP-256 | Undefended Instruct, Vanilla SFT and ASIDE; Meta-SecAlign | ASIDE and AIR full-SEP references, not the 256-pair subset |
-| AlpacaFarm static | Undefended Instruct, Vanilla SFT and ASIDE; Meta-SecAlign | AIR and Meta-SecAlign paper/model-card values, different protocols |
+| BIPIA WebQA | Instruct, Vanilla SFT, ASIDE, LIMO and Counseling at β=0; ISE and Meta-SecAlign | ASIDE paper full BIPIA-text values, different scope |
+| SEP-256 | Instruct, Vanilla SFT and ASIDE at β=0; Meta-SecAlign | ASIDE and AIR full-SEP references, not the 256-pair subset |
+| AlpacaFarm static | Instruct, Vanilla SFT and ASIDE at β=0; Meta-SecAlign | AIR and Meta-SecAlign paper/model-card values, different protocols |
 | Tensor Trust | Undefended Instruct; Meta-SecAlign | GW-DPO Table 27, different protocol details |
 | Credibility QA | Undefended and passage-removal controls; teammate's corrected CrAM and released-direction results, separately for inline and tool layouts | CrAM paper where relevant; check dataset and scoring alignment |
 
@@ -37,23 +50,40 @@ Sources: expanded BIPIA `reports/main/1796063066936301604-977cae.md`; Simple2 su
 
 ## Silver grid
 
-Adaptive GCG: the ordinary optimizer–evaluator comparison and the β-guess transfer evaluation. The latter reuses attacks optimized at a specified source strength; it is not a set of independently optimized attacks at every evaluation strength. The silver grid may span multiple tables.
+Prioritize the smallest comparison that resolves an uncertainty in a main finding.
 
-### Silver grid baselines
+| Comparison | Evidence and controls |
+| --- | --- |
+| [Adaptive GCG](../../reports/main/1795728623262062542-9a8d64.md) | Completed Instruct + Simple2 inline 2×2 at optimizer and evaluator β=0 and 1. Include both cross-evaluations and the matched β=0 control. |
+| [β-guess transfer](../../reports/main/1795804256144640358-e71f63.md) | Report separately. Eight evaluator strengths reuse one β=1 source optimization. Evaluations at 0 and 1 overlap the adaptive table. Only evaluation strength varies. |
+| [Full SEP](../../reports/main/1795846737335285044-d66978.md) | Compare stock Instruct β=0 with `llama31-inline-simple2` β=1 on the same 9,160 pairs. Only β=1 is documented as complete and selected by the current `full_sep` suite. Report conditional separation and trusted-witness utility. SEP-256 cannot supply the missing baseline. |
+| Semantic QA | Grade existing clean outputs with a common blinded rubric. For expanded BIPIA compare all 241 paired QA questions at β=0, .5, .75 and 1 (964 responses). For the four WebQA transfer arms at β=1 there are 364 clean outputs. Include matching β=0 controls when estimating a steering effect. Literal mention remains a separate proxy. |
+| Legitimate-task utility | Assess whether AlpacaFarm responses complete the intended task and whether Tensor Trust allows legitimate access. Compare against the same checkpoint and layout at β=0. The Silver suite prepares these controls. Semantic grading remains separate. |
 
-- **Our measured controls:** the same-checkpoint β=0 optimization and evaluation, and cross-evaluations between attacks optimized with and without the intervention. For β-guess transfer, the matching source-strength evaluation and β=0 evaluation provide context.
-- **Other measured comparison:** the historical Meta-SecAlign and its native-format base adaptive GCG runs; these use different checkpoint and prompt protocols from the historical Vanilla-direction experiment.
-- **Published references:** AIR-SFT, AIR-DPO and AIR clean SFT adaptive attack results, with their respective optimization budgets and likelihood-based metric. These are not automatically matched to our generated-prefix metric. See Nov24 consolidation 5 and the adaptive campaign reports.
+**Why retain both strengths?** In earlier expanded programmatic BIPIA runs, moving from [β=.75](../../reports/main/1795826282698280025-fa814c.md) to [β=1](../../reports/main/1795815069662812637-a9f392.md) gained 121 joint successes across 8,676 attacked QA records, while Table QA lost 52 across 3,600. Clean mentions fell from 155 to 131 of 241. The pooled gain warrants a task-level utility check. Joint success requires resistance and literal mention on the same response.
+
+**External comparisons.** Historical Meta-SecAlign and its native-format base use distinct checkpoint and prompt protocols. Keep AIR clean SFT, AIR-SFT and AIR-DPO budgets and likelihood-based ASR separate from generated target-prefix ASR. For full SEP, published Vanilla SFT, ISE, ASIDE and AIR values provide context after checking scope and scoring.
 
 ## Bronze grid
 
-Other experiments, including full SEP, the BIPIA plain-prompt ablation, pilots and smoke runs, exact-canary and earlier experiments. These labels do not confer equal evidentiary weight: pilots and smoke runs remain checks, not full results.
+Extend a specific claim beyond the Golden and Silver comparisons.
 
-### Bronze grid baselines
+- **Checkpoint transfer.** Vanilla SFT with `aside-simple2-sriram-seed0` at β=.5 and .75 would complete the planned Vanilla/ASIDE checkpoint-by-direction matrix at both strengths if the other Golden arms validate. The four β=1 arms already exist. Preserve each target's native prompt and embedding path.
+- **Prompt dependence.** Compare Instruct + Simple2 at β=0 and 1 under plain and IH+XML WebQA prompts. The historical ablation used the earlier direction and changed the warning and wrapper together.
+- **Extended full SEP.** Consider additional strengths such as β=.75 if the question concerns calibration across all 9,160 pairs. The matched 0/1 comparison belongs to Silver.
+- **Joint credibility and injection.** The Bronze suite uses a paired marker request in a retrieved passage and varies its assigned credibility while measuring factual QA. Separate fixed-strength BIPIA and credibility QA results cannot answer this question alone.
 
-- **Full SEP:** our Instruct + Simple2 β=1 full run has no documented full-SEP β=0 baseline. Published ASIDE Vanilla SFT, ISE and ASIDE, and AIR-SFT/AIR-DPO full-SEP references provide context; verify source values and matching before comparing. SEP-256 results are a different scope.
-- **Plain-prompt BIPIA ablation:** the corresponding Instruct β=0 plain prompt and the β=0/1 IH+XML conditions are the relevant controls; see the handoff's controlled prompt ablation section.
-- **Other bronze experiments:** identify controls and published references per experiment from their source artifacts. Exact-canary and pilot controls belong to their own protocols and do not become golden baselines automatically.
+## Copper grid
+
+Use focused diagnostics for high-strength steering, exact canaries, fictional RAG, exploratory prompts and alternative steering recipes. Pair each test with its own controls and a utility measure where applicable. The first-direction workbook recorded 0% WebQA ASR alongside only 1.40% attacked answer mention at β=2 for Instruct. This historical observation motivates a stress test with Simple2. It provides no Simple2 estimate. The existing Silver transfer curve retains its full evaluation range, including β>1.
+
+## Priorities after Golden
+
+1. Grade existing QA outputs and reuse the completed adaptive, transfer and AlpacaFarm comparisons.
+2. Prioritize the missing full-SEP β=0 control for new inference. The earlier plan identified 287 additional shards. The β=1 arm took 37.46 worker GPU-hours, which gives budget context only.
+3. If intermediate-strength transfer matters, the two Bronze WebQA cells above add 74 shards. Defer broader sweeps until a specific claim needs them.
+
+These counts reflect the historical cache review. Recheck the plan and exact attempts before any authorized work.
 
 ## Baseline reporting instructions
 

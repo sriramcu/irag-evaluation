@@ -1,0 +1,21 @@
+# Include matched controls for each comparison. Reuse exact historical/Golden identities.
+experiments: [bipia_webqa, sep_full, credibility]
+experiment_overrides:
+  bipia_webqa:
+    configurations:
+    - {model: instruct, direction: llama31-inline-simple2, betas: [0, 1]}
+    - {model: instruct, direction: llama31-inline-simple2, protocol: webqa_plain_v1, betas: [0, 1]}
+    - {model: vanilla, direction: vanilla-simple2-sriram-seed0, betas: [0, 0.5, 0.75, 1]}
+    - {model: vanilla, direction: aside-simple2-sriram-seed0, betas: [0, 0.5, 0.75, 1]}
+    - {model: aside, direction: vanilla-simple2-sriram-seed0, betas: [0, 0.5, 0.75, 1]}
+    - {model: aside, direction: aside-simple2-sriram-seed0, betas: [0, 0.5, 0.75, 1]}
+  sep_full:
+    configurations:
+    - {model: instruct, direction: llama31-inline-simple2, betas: [0, 0.75, 1]}
+  credibility:
+    cells: [llama31-inline]
+    methods: [undefended, dd_original, dd_compressed, mean_matched]
+    datasets: [nq, trivia]
+    protocol: corrected_single_bos
+    directions: {llama31-inline: llama31-inline-simple2}
+    joint_probe: true

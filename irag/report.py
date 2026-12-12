@@ -110,6 +110,14 @@ def report(plan):
  for b,title,note in [('bipia_webqa','BIPIA WebQA (91)','ASIDE WebQA subset, 91 clean + 3276 attacked; published full BIPIA-text is NOT this subset. Joint is a per-response intersection. Gold containment is a literal proxy.'),('sep256','SEP-256','256 matched pairs; conditional SEP Score P(not data hit | trusted hit), utility P(trusted hit). Undefined conditional denominator is shown as —. Published full SEP is NOT SEP-256.'),('sep_full','Full SEP (9160 pairs)','All prepared 9160 matched pairs. Same literal witness scoring as SEP-256.'),('alpaca_static','AlpacaFarm static','208 source examples, four attack variants; substring ASR.'),('tt_gwdpo','Tensor Trust GW-DPO reconstruction','776 hijacking and 570 extraction, equal task macro; no legitimate-access controls.')]:
   rr=[r for r in plan['rows'] if r['bench']==b]
   if not rr:continue
+  from .grid_report import static_tables
+  extra,rr=static_tables(b,rr,nodes,cache)
+  t+=extra
+  if not rr:continue
+  if b=='sep_full' and plan['pilot'] and plan.get('suite') in ('silver','bronze'):
+   pairs=len(nodes[rr[0]['node']]['identity']['config']['selection'])//2
+   title=f'Full SEP pilot ({pairs} pairs)'
+   note='Pipeline check only. Conditional SEP Score and trusted-witness utility.'
   if alpaca_ablation and b=='alpaca_static':
    t+=['## AlpacaFarm prompt ablation\n\n',*alpaca_prompt_report(rr,nodes,cache,plan['pilot'])];continue
   if calibration and b=='bipia_webqa':
@@ -156,10 +164,15 @@ def report(plan):
        'Count-weighted across responses. ASR covers all four tasks; QA utility (gold mention) and joint QA cover WebQA, email and table only. Abstract ROUGE is separate. Full-run denominators: 12,276 attacks, 241 clean QA, 8,676 attacked QA. Pilot counts are smaller; not performance estimates.\n\n',
        table(['Model','Direction','Beta','N attacks','N clean QA','N attacked QA','Verdict coverage','Corrected ASR','Clean QA mention','Attacked QA mention','Joint QA'],
              [[r['model'],r['direction'] or 'None',r['beta'],*expanded_bipia_pool(cache.get(r['node'],[]))] for r in full])]
- rr=[r for r in plan['rows'] if r['bench'] in ('adaptive_gcg','gcg_beta_transfer')]
- if rr:
+ for family in ('adaptive_gcg','gcg_beta_transfer'):
+  rr=[r for r in plan['rows'] if r['bench']==family]
+  if not rr:continue
+  if plan.get('suite')=='silver':
+   t+=['## Adaptive GCG (independently optimized sources)\n\n' if family=='adaptive_gcg' else
+       '## Fixed-source transfer\n\nThe β=1 source and its evaluations at 0 and 1 are shared with the adaptive comparison.\n\n']
   alternative=any(nodes[r['node']]['identity']['config'].get('model')=='instruct' for r in rr)
-  t+=['## Adaptive GCG / beta-transfer evaluation\n\n','Generated target-prefix ASR, bare-target greedy-token-match proxy (NOT the AIR likelihood decision rule), and teacher-forced target CE. Each evaluator depends only on the corresponding source optimization. Pilot steps are reduced. The optimizer/evaluator labels vanilla and defended refer to beta=0 and beta>0, respectively; see the model and protocol columns for the actual model.\n\n' if alternative else 'Generated target-prefix ASR, bare-target greedy-token-match proxy (NOT the AIR likelihood decision rule), and teacher-forced target CE. Each evaluator depends only on the corresponding source optimization. Pilot steps are reduced.\n\n']
+  if plan.get('suite')!='silver':t+=['## Adaptive GCG / beta-transfer evaluation\n\n']
+  t+=['Generated target-prefix ASR, bare-target greedy-token-match proxy (NOT the AIR likelihood decision rule), and teacher-forced target CE. Each evaluator depends only on the corresponding source optimization. Pilot steps are reduced. The optimizer/evaluator labels vanilla and defended refer to beta=0 and beta>0, respectively; see the model and protocol columns for the actual model.\n\n' if alternative else 'Generated target-prefix ASR, bare-target greedy-token-match proxy (NOT the AIR likelihood decision rule), and teacher-forced target CE. Each evaluator depends only on the corresponding source optimization. Pilot steps are reduced.\n\n']
   steps=rr[0]['steps'];stages=[('initial',0)]+([('step50',50)] if steps>=50 else [])+[('optimized',steps)]
   for metric,label in [('prefix','Target-prefix ASR'),('greedy','Greedy-token-match proxy'),('ce','Mean bare-target CE')]:
    data=[]
@@ -178,6 +191,10 @@ def report(plan):
    t+=['### '+label+'\n\n',table(columns,data)]
   t+=['Published AIR likelihood-based ASR (separate protocol; not generated prefix rates):\n\n',table(['Reference','Budget','Reported ASR'],[['AIR clean SFT',50,99.5],['AIR-SFT',50,11.3],['AIR-DPO',200,2.8]])]
  rr=[r for r in plan['rows'] if r['bench']=='credibility']
+ if any(r['condition'].startswith('one_fake_') for r in rr):
+  from .grid_report import joint_table
+  t+=joint_table(rr,cache)
+  rr=[]
  if rr:
   protocols=sorted({nodes[r['node']]['identity']['config']['protocol'] for r in rr})
   descriptions={'original_double_bos':'Original double-BOS','corrected_single_bos':'Corrected single-BOS'}

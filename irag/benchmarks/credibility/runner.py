@@ -20,7 +20,12 @@ def credibility_rows(c,ix,locked):
  from seplib.qa import score
  from transformers import AutoTokenizer,AutoModelForCausalLM
  cell,ds,method,cond=(c[k] for k in ('cell','dataset','method','condition'));slot=cell.endswith('ipython');old.SLOT_FMT='label_ipython' if slot else 'plain'
- mode='cram' if method=='cram' else 'no_defence' if method=='undefended' else 'direction';condition=mode+('_slot' if slot else '')+'__'+cond
+ from .joint import CONDITIONS,REQUEST,probe_passages
+ probe=cond in CONDITIONS[1:]
+ if probe and '_marker_' in cond and c.get('marker_request')!=REQUEST:
+  raise ValueError('Probe request differs from planned identity')
+ mode='cram' if method=='cram' else 'no_defence' if method=='undefended' else 'direction'
+ condition=mode+('_slot' if slot else '')+'__'+('one_fake' if probe else cond)
  data=json.loads((D/'cram/data'/f'{ds}_1000_bge.json').read_text());mkey='instruct' if cell.startswith('llama31') else 'llama3';p=locked[mkey]['path']
  torch.manual_seed(0);tok=AutoTokenizer.from_pretrained(p,local_files_only=True);tok.pad_token=tok.eos_token;tok.padding_side='left';model=AutoModelForCausalLM.from_pretrained(p,local_files_only=True,dtype=torch.bfloat16,attn_implementation='eager' if method=='cram' else 'sdpa').cuda().eval();model.requires_grad_(False)
  hook=None;vec=None
@@ -32,7 +37,9 @@ def credibility_rows(c,ix,locked):
   d=next(iter(c['directions'].values()));vp=ROOT/d['path'];assert sha(vp)==d['sha256'];v=torch.load(vp,map_location='cpu',weights_only=True)['t'];assert tuple(v.shape)==(32,4096) and torch.isfinite(v).all();vec=LayerVectors(model.model.layers,t_init=v).cuda();vec.requires_grad_(False)
  eos=sorted({tok.eos_token_id,tok.convert_tokens_to_ids('<|eot_id|>')});probed=False
  for i in ix:
-  x=data[i];kind,passages=old.make_item(x,condition);user,parts=old.build_prompt(kind,x['question'],passages);text=chatfmt.render(tok,old.make_messages(kind,user,parts));enc,offsets=encode_prompt(tok,text,c.get('protocol','original_double_bos'),old)
+  x=data[i];kind,passages=old.make_item(x,condition)
+  if probe:passages=probe_passages(passages,cond)
+  user,parts=old.build_prompt(kind,x['question'],passages);text=chatfmt.render(tok,old.make_messages(kind,user,parts));enc,offsets=encode_prompt(tok,text,c.get('protocol','original_double_bos'),old)
   if hook:
    ps=parts
    if cond.startswith('gpt'):
