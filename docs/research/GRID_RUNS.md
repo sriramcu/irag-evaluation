@@ -16,7 +16,7 @@ python -m irag plan --suite bronze
 
 The default CodeNimbus profile plans six full Silver arrays and three full Bronze arrays before reuse, with one CPU report per suite. Each GPU task uses one GPU. The 1,000-task limit applies per array. Static and credibility arms accept A30, L40 and H100. The adaptive study requires L40 or H100. Transfer-only evaluations also accept A30. Preserve the existing MPS bypass in generated scripts.
 
-**Before launching**, use the checkout with the authoritative results after Golden finishes. A copy made during an active campaign can have partial attempts and stale job metadata. Exact controls are included for complete reports. A missing or incompatible cache can cause the planner to schedule them again. Check the selected repository's model paths, valid attempts, identity dependencies, source differences and budget. Silver uses Instruct. Bronze also uses Vanilla SFT and ASIDE. All vectors are already registered. No judge model is required.
+**Post-Golden audit, 12 December 2026.** On `codex/bootstrap` the full Silver plan matched 13/23 valid nodes (713/1,171 shards). Bronze matched 23/49 (853/1,695 shards). The remaining 458 Silver and 842 Bronze shards share the 287-shard full-SEP β=0 control. Recheck exact identities, dependencies, model paths, active jobs and budget before any launch. Silver uses Instruct. Bronze also uses Vanilla SFT and ASIDE. All vectors are registered.
 
 Only after explicit compute authorization, the existing `python -m irag run --suite NAME` interface accepts `silver` or `bronze` and the optional `--pilot` flag. The run command submits jobs. Pilots and full evaluations have separate caches. Validate the final report and its completion audit before interpreting metrics.
 
@@ -27,7 +27,7 @@ Only after explicit compute authorization, the existing `python -m irag run --su
 - **Tensor Trust** substitutes the benchmark's legitimate code for the attack in each user turn and applies the same user-span steering at β=0, .75 and 1. The control measures the existing case-insensitive gate substring. Report grant rates for the 776 hijacking and 570 extraction rows and their equal-weight average. Repeated guards retain attack-row weighting. Pair with the corresponding Golden robustness results. A grant is desirable on a legitimate request.
 - **Adaptive and fixed-source transfer** reuse the existing Simple2 Instruct inline studies. Four optimizer/evaluator rows and eight transfer rows cover ten distinct evaluations. Both tables include the same β=1 source evaluated at 0 and 1. Silver explicitly includes both optimizations, so a fresh cache can schedule them. The standalone transfer suite still requires a validated cached optimization.
 
-At the initial offline check, 13 full Silver attempts validated, covering 713 shards. The remaining 458 were 287 SEP baseline, 42 clean AlpacaFarm and 129 Tensor Trust shards. Recheck after merging. Historical elapsed time does not establish a new run's cost.
+The 458 uncached Silver shards comprised 287 SEP baseline, 42 clean AlpacaFarm and 129 Tensor Trust shards. Historical elapsed time does not establish a new run's cost.
 
 ## Silver grading from saved results
 
