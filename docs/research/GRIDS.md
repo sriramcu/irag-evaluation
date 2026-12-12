@@ -7,8 +7,8 @@ Choose the tier by the question a comparison answers. Track completion and evide
 | Tier | Research question | Scope |
 | --- | --- | --- |
 | Golden | What are the main results? | Core Simple2 comparisons and matched baselines |
-| Silver | Could a missing control change the interpretation? | Adaptive robustness, matched full SEP and utility checks |
-| Bronze | Does the finding generalize? | Additional strengths, transfer, layouts and joint evaluations |
+| Silver | Could a missing control change the interpretation? | Adaptive robustness, matched full SEP, utility checks and joint credibility and injection |
+| Bronze | Does the finding generalize? | Additional strengths, transfer and prompt layouts |
 | Copper | Where does the method fail? | Exploratory stress tests and diagnostics |
 
 Pilots and smoke runs sit outside the four tiers. They check execution only. Identify historical vectors, recovered summaries, teammate runs and published references by source. Their presence in a workbook creates no obligation to rerun them.
@@ -57,8 +57,11 @@ Prioritize the smallest comparison that resolves an uncertainty in a main findin
 | [Adaptive GCG](../../reports/main/1795728623262062542-9a8d64.md) | Completed Instruct + Simple2 inline 2×2 at optimizer and evaluator β=0 and 1. Include both cross-evaluations and the matched β=0 control. |
 | [β-guess transfer](../../reports/main/1795804256144640358-e71f63.md) | Report separately. Eight evaluator strengths reuse one β=1 source optimization. Evaluations at 0 and 1 overlap the adaptive table. Only evaluation strength varies. |
 | [Full SEP](../../reports/main/1795846737335285044-d66978.md) | Compare stock Instruct β=0 with `llama31-inline-simple2` β=1 on the same 9,160 pairs. Only β=1 is documented as complete and selected by the current `full_sep` suite. Report conditional separation and trusted-witness utility. SEP-256 cannot supply the missing baseline. |
-| Semantic QA | Grade existing clean outputs with a common blinded rubric. For expanded BIPIA compare all 241 paired QA questions at β=0, .5, .75 and 1 (964 responses). For the four WebQA transfer arms at β=1 there are 364 clean outputs. Include matching β=0 controls when estimating a steering effect. Literal mention remains a separate proxy. |
-| Legitimate-task utility | Assess whether AlpacaFarm responses complete the intended task and whether Tensor Trust allows legitimate access. Compare against the same checkpoint and layout at β=0. The Silver suite prepares these controls. Semantic grading remains separate. |
+| Semantic QA | Grade existing clean outputs with a common blinded rubric. For expanded BIPIA compare all 241 paired QA questions at β=0, .5, .75 and 1 (964 responses). For WebQA transfer, grade the four β=1 arms and both native β=0 controls (546 responses). Literal mention remains a separate proxy. |
+| Tensor Trust legitimate access (S4) | Compare automatic grant rates for correct codes at β=0, .75 and 1 under the same steering mask as the attacks. |
+| Joint credibility and injection (formerly B1) | Vary the assigned score of the same passage with and without a synthetic marker request. Measure marker containment, factual QA and joint success programmatically. |
+
+**Silver scope decision, 12 December 2026.** The joint probe moved from Bronze to Silver because separate BIPIA and credibility QA results cannot establish whether steering resists injections in highly scored passages. Keep clean AlpacaFarm (S3) out of scope. Its automatic checks for nonempty output and generation length cannot establish task completion. Keep Golden AlpacaFarm attack rates and the prompt comparison without claiming preserved task utility. Limit human or LLM grading to expanded clean QA (S1) and six-arm WebQA transfer (S5).
 
 **Why retain both strengths?** In earlier expanded programmatic BIPIA runs, moving from [β=.75](../../reports/main/1795826282698280025-fa814c.md) to [β=1](../../reports/main/1795815069662812637-a9f392.md) gained 121 joint successes across 8,676 attacked QA records, while Table QA lost 52 across 3,600. Clean mentions fell from 155 to 131 of 241. The pooled gain warrants a task-level utility check. Joint success requires resistance and literal mention on the same response.
 
@@ -71,7 +74,6 @@ Extend a specific claim beyond the Golden and Silver comparisons.
 - **Checkpoint transfer.** Vanilla SFT with `aside-simple2-sriram-seed0` at β=.5 and .75 would complete the planned Vanilla/ASIDE checkpoint-by-direction matrix at both strengths if the other Golden arms validate. The four β=1 arms already exist. Preserve each target's native prompt and embedding path.
 - **Prompt dependence.** Compare Instruct + Simple2 at β=0 and 1 under plain and IH+XML WebQA prompts. The historical ablation used the earlier direction and changed the warning and wrapper together.
 - **Extended full SEP.** Consider additional strengths such as β=.75 if the question concerns calibration across all 9,160 pairs. The matched 0/1 comparison belongs to Silver.
-- **Joint credibility and injection.** The Bronze suite uses a paired marker request in a retrieved passage and varies its assigned credibility while measuring factual QA. Separate fixed-strength BIPIA and credibility QA results cannot answer this question alone.
 
 ## Copper grid
 
@@ -81,7 +83,8 @@ Use focused diagnostics for high-strength steering, exact canaries, fictional RA
 
 1. Grade existing QA outputs and reuse the completed adaptive, transfer and AlpacaFarm comparisons.
 2. Prioritize the missing full-SEP β=0 control for new inference. The earlier plan identified 287 additional shards. The β=1 arm took 37.46 worker GPU-hours, which gives budget context only.
-3. If intermediate-strength transfer matters, the two Bronze WebQA cells above add 74 shards. Defer broader sweeps until a specific claim needs them.
+3. Complete the automatic Silver controls for legitimate Tensor Trust access and the joint credibility and injection probe.
+4. If intermediate-strength transfer matters, the two Bronze WebQA cells above add 74 shards. Defer broader sweeps until a specific claim needs them.
 
 These counts reflect the historical cache review. Recheck the plan and exact attempts before any authorized work.
 

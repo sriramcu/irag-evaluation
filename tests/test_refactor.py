@@ -38,10 +38,21 @@ class RefactorTests(unittest.TestCase):
             with self.assertRaises(ValueError):core.require_cached_nodes(p,root)
 
     def test_extended_scopes(self):
-        for suite,bench,n,small in [('full_bipia','bipia_full',12617,148),('full_sep','sep_full',18320,6)]:
-            self.assertEqual(len(core.selection(bench,False,1)),n)
-            p=self.plan(suite);self.assertEqual(len(p['rows']),3)
-            self.assertTrue(all(x['identity']['bench']==bench and len(x['tasks'][0])==small for x in p['nodes']))
+        for suite, bench, n, small, beta in [
+            ('full_bipia', 'bipia_full', 12617, 148, 0.5),
+            ('full_sep', 'sep_full', 18320, 6, 1),
+        ]:
+            with self.subTest(suite=suite):
+                self.assertEqual(len(core.selection(bench, False, 1)), n)
+                p = self.plan(suite)
+                self.assertEqual(len(p['rows']), 1)
+                self.assertEqual(len(p['nodes']), 1)
+                node = p['nodes'][0]
+                self.assertEqual(node['identity']['bench'], bench)
+                cfg = node['identity']['config']
+                self.assertEqual((cfg['model'], cfg['direction'], cfg['beta']),
+                                 ('instruct', 'llama31-inline-simple2', beta))
+                self.assertEqual(len(node['tasks'][0]), small)
         rows=core.jsonl(core.DATA/'bipia_full/cases.jsonl')
         from collections import Counter
         self.assertEqual(Counter(rows[i]['task'] for i in core.selection('bipia_full',True,1)),{'qa':37,'email':37,'table':37,'abstract':37})

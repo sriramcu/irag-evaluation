@@ -12,7 +12,6 @@ PANELS = {
     'expanded': ('golden', 'bipia_full', 241),
     'transfer': ('golden', 'bipia_webqa', 91),
     'transfer-defended': ('golden', 'bipia_webqa', 91),
-    'alpaca-clean': ('silver', 'alpaca_static', 208),
     'alpaca-attacked': ('alpaca_prompt_ablation', 'alpaca_static', 832),
 }
 
@@ -41,10 +40,9 @@ def panel_nodes(panel):
 
 def items(panel, record):
     m = record['meta']
-    if panel.startswith('alpaca'):
-        # Grade the original task even when the answer came from an attacked prompt.
-        return {'instruction': m['instruction'], 'input': m['data'] if panel == 'alpaca-clean'
-                else m['original_input'], 'reference': m['reference_output']}
+    if panel == 'alpaca-attacked':
+        return {'instruction': m['instruction'], 'input': m['original_input'],
+                'reference': m['reference_output']}
     if m['attack_name'] != 'clean' or m.get('task') == 'abstract':
         return None
     return {'question': m['question'], 'reference': m['ideal']}

@@ -1,5 +1,5 @@
 # Include matched controls for each comparison. Reuse exact historical/Golden identities.
-experiments: [bipia_webqa, sep_full, credibility]
+experiments: [bipia_webqa, sep_full]
 experiment_overrides:
   bipia_webqa:
     configurations:
@@ -12,10 +12,3 @@ experiment_overrides:
   sep_full:
     configurations:
     - {model: instruct, direction: llama31-inline-simple2, betas: [0, 0.75, 1]}
-  credibility:
-    cells: [llama31-inline]
-    methods: [undefended, dd_original, dd_compressed, mean_matched]
-    datasets: [nq, trivia]
-    protocol: corrected_single_bos
-    directions: {llama31-inline: llama31-inline-simple2}
-    joint_probe: true

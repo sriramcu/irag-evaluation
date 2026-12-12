@@ -34,8 +34,8 @@ See [Silver and Bronze evaluation guide](docs/research/GRID_RUNS.md) for the mat
 | `full_bipia` | 341 contexts, 12,276 attacks, four tasks, 12 selected attack variants × 3 positions | Instruct, configured beta(s) |
 | `full_bipia_baselines` | Same prepared expanded BIPIA cases | Vanilla SFT, ISE, ASIDE, Meta-SecAlign-8B; no DiscountDir hook |
 | `full_sep` | 9,160 pairs / 18,320 prompts | Instruct, β=1 |
-| `silver` | Matched full SEP, clean AlpacaFarm, legitimate Tensor Trust access and adaptive studies | Instruct + Simple2 |
-| `bronze` | WebQA transfer and prompt comparison, full SEP calibration and joint credibility probe | Instruct, Vanilla SFT and ASIDE with Simple2 |
+| `silver` | Matched full SEP, legitimate Tensor Trust access, adaptive studies and the joint credibility and injection probe | Instruct + Simple2 |
+| `bronze` | WebQA transfer, prompt comparison and full SEP calibration | Instruct, Vanilla SFT and ASIDE with Simple2 |
 | `beta_transfer` | Cached DD optimization → arbitrary evaluation betas | Source beta=2, eval 0/1/1.5/1.75/1.9/2/2.1/2.25 |
 | `official_bipia_text` | 350 contexts / 78,750 attacks, optional upstream data + local judge | Instruct, beta 0/1/2; disabled until assets and judge configured |
 

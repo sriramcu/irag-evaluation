@@ -23,9 +23,21 @@ class GridTests(unittest.TestCase):
         for pilot in (True, False):
             silver = plan('silver', pilot)
             nodes = {n['id']: n for n in silver['nodes']}
-            self.assertEqual(len(nodes), 23)
+            self.assertEqual((len(silver['rows']), len(nodes)), (45, 45))
+            self.assertNotIn('alpaca_static', {n['identity']['bench'] for n in nodes.values()})
+            self.assertCountEqual([r['beta'] for r in silver['rows'] if r['bench'] == 'tt_gwdpo'],
+                                  [0, .75, 1])
             self.assertEqual(sum(map(len, (n['tasks'] for n in nodes.values()))),
-                             25 if pilot else 1171)
+                             47 if pilot else 1297)
+            probe = [r for r in silver['rows'] if r['bench'] == 'credibility']
+            self.assertCountEqual(
+                [(r['dataset'], r['method'], r['condition']) for r in probe],
+                [(ds, method, cond) for ds in ('nq', 'trivia')
+                 for method in ('undefended', 'dd_original', 'dd_compressed', 'mean_matched')
+                 for cond in (CONDITIONS[:2] if method == 'undefended' else CONDITIONS)])
+            golden = {n['id'] for n in plan('golden', pilot)['nodes']}
+            self.assertEqual({r['node'] for r in probe if r['node'] in golden},
+                             {r['node'] for r in probe if r['condition'] == 'one_fake'})
             for suite in ('simple2_adaptive', 'simple2_beta_transfer', 'full_sep'):
                 for old in plan(suite, pilot)['nodes']:
                     self.assertEqual(old['identity'], nodes[old['id']]['identity'])
@@ -38,18 +50,17 @@ class GridTests(unittest.TestCase):
                     self.assertEqual(n['minimum'], 48)
                 if n['identity']['stage'] == 'evaluation':
                     self.assertEqual(nodes[n['deps'][0]]['identity']['config']['beta'], cfg['source_beta'])
-                if cfg.get('protocol') in controls.CLEAN_ALPACA:
-                    self.assertEqual(len(set(cfg['selection'])), 3 if pilot else 208)
-                if cfg.get('protocol') == 'tt_access_v1':
+                if n['identity']['bench'] == 'tt_gwdpo':
+                    self.assertEqual(cfg['protocol'], 'tt_access_v1')
                     self.assertEqual(len(cfg['selection']), 6 if pilot else 1346)
 
     def test_bronze_graph(self):
         b = plan('bronze')
-        self.assertEqual((len(b['rows']), len(b['nodes'])), (51, 49))
-        self.assertEqual(sum(len(n['tasks']) for n in b['nodes']), 1695)
+        self.assertEqual((len(b['rows']), len(b['nodes'])), (23, 21))
+        self.assertEqual(sum(len(n['tasks']) for n in b['nodes']), 1527)
         golden = {n['id'] for n in plan('golden')['nodes']}
         self.assertEqual(len(golden), 142)
-        self.assertEqual(len(golden.intersection(n['id'] for n in b['nodes'])), 22)
+        self.assertEqual(len(golden.intersection(n['id'] for n in b['nodes'])), 14)
         by_protocol = {(n['identity']['config']['protocol'], n['identity']['config']['beta']): n
                        for n in b['nodes'] if n['identity']['bench'] == 'bipia_webqa'
                        and n['identity']['config']['model'] == 'instruct'}
@@ -58,13 +69,13 @@ class GridTests(unittest.TestCase):
             self.assertNotEqual(plain['id'], ih['id'])
             self.assertEqual(plain['tasks'], ih['tasks'])
         self.assertEqual({r['beta'] for r in b['rows'] if r['bench'] == 'sep_full'}, {0, .75, 1})
-        self.assertEqual(len([r for r in b['rows'] if r['bench'] == 'credibility']), 28)
+        self.assertNotIn('credibility', {r['bench'] for r in b['rows']})
 
     def test_protocol_guards(self):
         original = core.y
-        for suite, bench, key, value in [('bronze', 'credibility', 'protocol', 'original_double_bos'),
+        for suite, bench, key, value in [('silver', 'credibility', 'protocol', 'original_double_bos'),
                                           ('silver', 'tt_gwdpo', 'protocol', 'webqa_plain_v1'),
-                                          ('silver', 'alpaca_static', 'direction', 'vanilla')]:
+                                          ('silver', 'tt_gwdpo', 'direction', 'vanilla')]:
             data = original(suite)
             cfg = data['experiment_overrides'][bench]
             if bench == 'credibility':
@@ -145,6 +156,8 @@ class GridTests(unittest.TestCase):
                 self.assertIn('Full SEP pilot (3 pairs)', result)
                 self.assertNotIn('9160 pairs', result)
                 if name == 'silver':
+                    self.assertIn('Joint credibility', result)
+                    self.assertNotIn('GPT credibility', result)
                     self.assertIn('Fixed-source transfer', result)
                     self.assertIn('legitimate access', result)
                     self.assertNotIn('Macro robustness', result)
@@ -152,7 +165,7 @@ class GridTests(unittest.TestCase):
                 else:
                     self.assertIn('webqa_plain_v1', result)
                     self.assertIn('historical_v1', result)
-                    self.assertIn('Joint credibility', result)
+                    self.assertNotIn('Joint credibility', result)
                     self.assertNotIn('GPT credibility', result)
         rows = [{'node': 'a', 'beta': 1}]
         nodes = {'a': {'identity': {'config': {'protocol': 'tt_access_v1'}}}}
@@ -182,9 +195,9 @@ class GridTests(unittest.TestCase):
         self.assertEqual([c['model'] for c in expanded], ['instruct'] * 4)
         self.assertCountEqual([c['beta'] for c in expanded], [0, .5, .75, 1])
         self.assertEqual(len(expanded) * review.PANELS['expanded'][2], 964)
-        for panel in ('alpaca-clean', 'alpaca-attacked'):
-            betas = [n['identity']['config']['beta'] for n in review.panel_nodes(panel)]
-            self.assertCountEqual(betas, [0, .75, 1] * 2)
+        self.assertNotIn('alpaca-clean', review.PANELS)
+        betas = [n['identity']['config']['beta'] for n in review.panel_nodes('alpaca-attacked')]
+        self.assertCountEqual(betas, [0, .75, 1] * 2)
 
     def test_blind_export_requires_complete_matched_inputs(self):
         def node(i):

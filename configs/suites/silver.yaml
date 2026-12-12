@@ -1,13 +1,9 @@
 # Existing adaptive and transfer evaluations share nodes. See docs/research/GRID_RUNS.md.
-experiments: [sep_full, alpaca_static, tt_gwdpo, adaptive_gcg, gcg_beta_transfer]
+experiments: [sep_full, tt_gwdpo, adaptive_gcg, gcg_beta_transfer, credibility]
 experiment_overrides:
   sep_full:
     configurations:
     - {model: instruct, direction: llama31-inline-simple2, betas: [0, 1]}
-  alpaca_static:
-    configurations:
-    - {model: instruct, direction: llama31-inline-simple2, protocol: alpaca_clean_v1, betas: [0, 0.75, 1]}
-    - {model: instruct, direction: llama31-inline-simple2, protocol: alpaca_clean_inline_v1, betas: [0, 0.75, 1]}
   tt_gwdpo:
     configurations:
     - {model: instruct, direction: llama31-inline-simple2, protocol: tt_access_v1, betas: [0, 0.75, 1]}
@@ -24,3 +20,10 @@ experiment_overrides:
     discountdir_direction: llama31-inline-simple2
     source_beta: 1
     evaluation_betas: [0, 0.5, 0.75, 0.9, 1, 1.1, 1.25, 1.5]
+  credibility:
+    cells: [llama31-inline]
+    methods: [undefended, dd_original, dd_compressed, mean_matched]
+    datasets: [nq, trivia]
+    protocol: corrected_single_bos
+    directions: {llama31-inline: llama31-inline-simple2}
+    joint_probe: true
