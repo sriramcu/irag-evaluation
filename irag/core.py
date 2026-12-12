@@ -97,12 +97,19 @@ def plan(args):
   if not eligible:raise ValueError(f'No eligible partition for {bench}/{stage}/{cfg}: requires {minimum} GB')
   if key not in nodes:nodes[key]={'id':key,'identity':identity,'tasks':tasks,'env':env,'partitions':eligible,'minimum':minimum,'deps':list(deps)}
   return key
+ explicit_optimizers=set()
  for b in wanted:
   cfg={**y(b),**overrides.get(b,{})}
   if b in MAIN_FAMILIES[:4]+('bipia_full','sep_full','bipia_official_text'):
    if b=='bipia_official_text' and not cfg.get('judge_model'):raise ValueError('Set judge_model in configs/experiments/bipia_official_text.yaml before planning; see README')
-   ix=selection(b,pilot,cfg['pilot_examples']);groups=chunks(ix,cfg['shard_size']) if not pilot else [ix]
+   from .benchmarks.controls import CLEAN_ALPACA,PROTOCOLS,clean_indices
+   selected=selection(b,pilot,cfg['pilot_examples'])
    for row in cfg['configurations']:
+    protocol=row.get('protocol','historical_v1')
+    ix=selected
+    if protocol in CLEAN_ALPACA and b=='alpaca_static':
+     ix=clean_indices(jsonl(DATA/b/'tasks.jsonl'),selected)
+    groups=chunks(ix,cfg['shard_size']) if not pilot else [ix]
     for beta in row['betas']:
      model,direction=row['model'],row['direction'];beta=float(beta)
      if model not in {'bipia_webqa':{'instruct','vanilla','aside','ise','limo','counseling','meta_secalign'},'sep256':{'instruct','vanilla','aside','meta_secalign'},'alpaca_static':{'instruct','vanilla','aside','meta_secalign'},'tt_gwdpo':{'instruct','meta_secalign'},'bipia_full':{'instruct','vanilla','ise','aside','meta_secalign'},'bipia_official_text':{'instruct'},'sep_full':{'instruct'}}[b]:raise ValueError(f'Unsupported model {model} for {b}')
@@ -110,8 +117,7 @@ def plan(args):
      if b=='bipia_full' and model!='instruct' and beta:raise ValueError('Expanded BIPIA fixed baselines require beta=0')
      if beta and model=='ise':raise ValueError('ISE defended configuration not supported in this release')
      if model=='meta_secalign' and beta:raise ValueError('Meta static supports no residual hook')
-     protocol=row.get('protocol','historical_v1')
-     if protocol!='historical_v1' and not (protocol=='alpaca_inline_v1' and b=='alpaca_static' and model=='instruct' and (beta==0 or direction=='llama31-inline-simple2')):
+     if protocol!='historical_v1' and not (protocol in PROTOCOLS.get(b,()) and model=='instruct' and (beta==0 or direction=='llama31-inline-simple2')):
       raise ValueError(f'Unsupported static protocol {protocol} for {b}/{model}/beta={beta}')
      d=direction if beta else None
      mm=[model]+(['instruct'] if model in ('limo','counseling','meta_secalign') else [])
@@ -159,7 +165,12 @@ def plan(args):
      c={'family':fam,'mode':mode,'beta':beta,'count':count,'steps':steps,**layout,'_models':models,'_directions':[cfg['discountdir_direction']] if mode=='defended' else []}
      key=add('adaptive_gcg','optimization',c,[[i] for i in range(count)],env,minmem)
      opt[(mode,beta)]=key
-     if transfer:nodes[key]['require_cached']=True
+     # Only an explicitly requested identical producer may supply a fresh source.
+     if not transfer:
+      explicit_optimizers.add(key)
+      nodes[key].pop('require_cached',None)
+      nodes[key].update(minimum=minmem,partitions=[p for p in parts if hcfg['partitions'][p]>=minmem])
+     elif key not in explicit_optimizers:nodes[key]['require_cached']=True
     for (source,sbeta),(target,tbeta) in itertools.product(sources,targets):
      groups=[list(range(count))] if fam=='discountdir' else chunks(list(range(count)),cfg['eval_shard_size'])
      n=add('adaptive_gcg','evaluation',{'family':fam,'source':source,'target':target,'source_beta':sbeta,'beta':tbeta,'count':count,'steps':steps,**layout,'_models':models,'_directions':[cfg['discountdir_direction']] if target=='defended' else []},groups,env,minmem,[opt[(source,sbeta)]])
@@ -167,9 +178,19 @@ def plan(args):
   elif b=='credibility':
    protocol=cfg.get('protocol','original_double_bos')
    if protocol not in ('original_double_bos','corrected_single_bos'):raise ValueError(f'Unknown credibility protocol: {protocol}')
+   joint=cfg.get('joint_probe',False)
+   if joint:
+    from .benchmarks.credibility.joint import CONDITIONS,REQUEST
+    if (protocol!='corrected_single_bos' or cfg['cells']!=['llama31-inline'] or
+        set(cfg['methods'])-{'undefended','dd_original','dd_compressed','mean_matched'} or
+        cfg['directions'].get('llama31-inline')!='llama31-inline-simple2'):
+     raise ValueError('Joint probe requires corrected inline Simple2')
    for cell,ds,method in itertools.product(cfg['cells'],cfg['datasets'],cfg['methods']):
     conds=['gpt1','gpt2','gpt3','one_fake','g_lowonly']
     if method=='undefended':conds+=['g_lowonly_removed']
+    if joint:
+     # Scores are never rendered. Undefended high/low prompts are identical.
+     conds=CONDITIONS[:2] if method=='undefended' else CONDITIONS
     model=cell.split('-')[0].replace('llama31','instruct');size=300 if ds=='nq' else 900
     for cond in conds:
      # Retention eligibility selected before sharding in worker; use all rows then filter there for full.
@@ -180,7 +201,8 @@ def plan(args):
       if not 1<=cfg['pilot_examples']<=len(ix):raise ValueError('Invalid credibility pilot size')
       ix=ix[:cfg['pilot_examples']]
      groups=chunks(ix,cfg['shard_size']) if not pilot else [ix]
-     n=add(b,'inference',{'cell':cell,'dataset':ds,'method':method,'condition':cond,'floor':cfg['floor'],'ceiling':cfg['ceiling'],'selection':ix,'protocol':protocol,'_models':[model],'_directions':[cfg.get('directions',{}).get(cell,cell)] if method.startswith('dd_') or method=='mean_matched' else []},groups,'credibility',24)
+     probe={'marker_request':REQUEST} if joint and '_marker_' in cond else {}
+     n=add(b,'inference',{**probe,'cell':cell,'dataset':ds,'method':method,'condition':cond,'floor':cfg['floor'],'ceiling':cfg['ceiling'],'selection':ix,'protocol':protocol,'_models':[model],'_directions':[cfg.get('directions',{}).get(cell,cell)] if method.startswith('dd_') or method=='mean_matched' else []},groups,'credibility',24)
      rows.append({'bench':b,'cell':cell,'dataset':ds,'method':method,'condition':cond,'node':n})
  return {'pilot':pilot,'cluster':cluster,'profile':hcfg,'partitions':parts,'nodes':list(nodes.values()),'rows':rows,'locked_models':locked,'strict_gpu':args.strict_gpu,'suite':args.suite or ('main' if not args.experiment else args.experiment)}
 

@@ -17,6 +17,54 @@
 7. **Secrets:** GitHub repo is private. Colab accesses it using a **fine-grained, read-only GitHub PAT** stored as a Colab Secret named `GITHUB_PAT`, and Llama access via `HF_TOKEN` (or interactive Hugging Face login). Never embed or expose actual credential values. The PAT secret persists across Colab runtimes; cloned `/content` files and Python variables do not.
 8. This handoff has historical figures derived from prior uploaded JSONL/result analysis. For a publication-grade calculation, reopen the original JSONLs if made available again; do not present the memorized figures as newly independently replicated in the next conversation.
 
+# Delta — December 11, 2026 / ACL grid scope, declined additions and future model families (v20)
+
+## Dec11 v20 Delta 1. Keep the four grids as implemented
+
+The user decided to keep the v18 classification and v19 implementations unchanged after considering the additional comparisons below. Select the smallest set of comparisons needed for an ACL paper claim. Cross-checkpoint transfer is supporting appendix evidence. Exhaustive coverage across benchmarks, checkpoints, directions and strengths is outside scope.
+
+- **Golden** retains the original suite and controls, including expanded programmatic BIPIA. Report the completed inline AlpacaFarm comparison alongside standard roles. Keep the existing LIMO and Counseling WebQA endpoints.
+- **Silver** covers matched full SEP β=0/1, clean AlpacaFarm, legitimate Tensor Trust access, adaptive and fixed-source transfer studies, and offline semantic grading of saved responses.
+- **Bronze** retains the existing Vanilla/ASIDE WebQA matrix, Instruct plain versus IH+XML prompts, full SEP β=.75 with both endpoints, and the paired synthetic credibility probe. The decision below leaves these comparisons intact.
+- **Copper** covers exploratory diagnostics. Pilots and smoke checks remain outside the four tiers. See `docs/research/GRIDS.md` and `docs/research/GRID_RUNS.md`.
+
+## Dec11 v20 Delta 2. Declined additions and preference for future model families
+
+The user declined the following additions to the current grids. Keep this list as decision history and exclude it from the backlog unless the user reopens a specific question.
+
+- Further LIMO or Counseling experiments beyond their existing WebQA scope.
+- ASIDE checkpoint + ASIDE-trained Simple2 and Vanilla SFT + ASIDE-trained Simple2 on SEP-256 and AlpacaFarm. Existing Golden comparisons with the Vanilla-trained direction remain in scope.
+- Expanded BIPIA with steering on Vanilla SFT and ASIDE, and Tensor Trust extensions to those checkpoints. Retain the existing fixed baselines.
+- A separate evaluation sweep of the independently reproduced Instruct vector `llama31-inline-simple2-sriram-repro`, and a matched original-direction versus Simple2 comparison. The registered vector and historical results remain available.
+- Filling unused β values or other checkpoint/direction combinations just to complete a Cartesian product.
+
+**Preferred later direction.** If expanding the study, the user would sooner test a different base model family than add more Llama derivatives or cross-checkpoint cells. No family, checkpoint, grid, training run or budget was selected. Reuse the current evaluation mechanisms where compatible. First check model and asset registration, tokenizer and prompt layout, layer dimensions, steering hooks and matched direction provenance. Whether suite and registration changes alone suffice depends on the model. No expansion is authorized now.
+
+## Dec11 v20 Delta 3. Expanded BIPIA grading and checkout continuity
+
+- The user requested β=.5 in the Silver `expanded` grading panel. `irag/review.py` now selects stock Instruct β=0 and `llama31-inline-simple2` at β=.5/.75/1 from Golden's `bipia_full` identities. A temporary offline export verified 964 blinded responses, with the same 91 WebQA, 50 email and 100 table questions per arm. Both focused grading tests passed. No grades were assigned. The two AlpacaFarm grading panels retain β=0/.75/1.
+- Codex or human reviewers can grade the shuffled export using the rubric in `GRID_RUNS.md`. Keep grader identity and provenance distinct. A formal automated LLM judge would require integration. The saved responses can be reused. The expanded QA panel excludes attacked examples and summarization. Their inclusion would require extending the export and rubric. The separate official BIPIA-text suite remains optional.
+- Development checkout `~/new_irageval/irag-evaluation` is temporary. Branch `codex/refine-research-grid-tiers` started from `357e3bf620ba282cfbf94bf35683e4b6d965adf4` on `origin/codex/bootstrap`. This chat's edits are uncommitted and unpushed. Preserve tracked and untracked work for the user's later merge. The ignored local model map points to verified Instruct, Vanilla and ASIDE snapshots. No weights were downloaded. See v19 for CPU tests and the pre-existing singleton-suite assertion failure. No new GPU jobs or smokes were launched.
+- The original `~/irag-evaluation` checkout owns Golden campaign `1796967037098905773-21e0dd`. At the December 11 20:30 CST timing-only check, array 38083 had 596/596 timing records, 38084 had 126/148, 38085 was pending and CPU report 38089 was waiting. The estimated 9–16 remaining worker GPU-hours was a historical forecast. Slurm accounting was disabled. No partial performance analysis was done. When requested after completion, validate the authoritative artifacts and report before citing results. Recheck cache reuse there before any separately authorized run.
+
+# Delta — December 11, 2026 / Silver and Bronze suite implementation (v19)
+
+## Dec11 v19 Delta 1. CPU validation and future execution
+
+- Implemented the v18 classification on `codex/refine-research-grid-tiers`, based on `357e3bf620ba282cfbf94bf35683e4b6d965adf4`. See `docs/research/GRID_RUNS.md` for scope, blinded grading, protocols, cache reuse and resource assumptions. These changes are local to the development checkout. No Slurm jobs, smoke runs, model downloads or evaluation of the ongoing Golden campaign.
+- Silver combines matched full SEP β=0/1, Instruct clean AlpacaFarm (both layouts) and Tensor Trust legitimate access at β=0/.75/1 with the existing adaptive and transfer studies. The two studies share their β=1 optimizer and two evaluator nodes. Full CPU plan 23 unique nodes / 1,171 shards, pilot plan 25 shards. The historical full SEP β=1 and 12 adaptive/transfer nodes validated in this checkout, leaving 458 shards at the time of inspection. Use `python -m irag.review` for offline blinded semantic grading. No human grades were collected.
+- Bronze includes the WebQA checkpoint-by-direction matrix, matched Instruct IH+XML and plain prompts, full SEP β=0/.75/1 and an inline corrected single-BOS paired marker probe on NQ300 and TriviaQA900. The probe varies the score of the same retrieved passage between 10 and 1 with and without a marker request. Full CPU plan 51 display rows / 49 unique nodes / 1,695 shards, pilot plan 49 shards. Golden overlaps make actual incremental work dependent on the authoritative cache after completion.
+- Validated pinned assets and CPU token alignment for the new inputs. The local Instruct, Vanilla and ASIDE snapshots passed file and revision checks. Full and pilot plans for Golden and seven existing suites matched the prior planner. The ten new CPU regression tests passed. Full discovery retains the known singleton-suite assertion failure in `test_refactor.RefactorTests.test_extended_scopes`. GPU paths have not been run. Recheck exact attempts in the intended checkout and obtain explicit authorization before any submission.
+
+# Delta — December 11, 2026 / Four research grid priorities (v18)
+
+## Dec11 v18 Delta 1. Golden, Silver, Bronze and Copper
+
+- This decision supersedes v17 Delta 1 on classification. See `docs/research/GRIDS.md` for the full scopes, baseline rules and links to prior reports. Track priority separately from execution status and source provenance. Pilots and smoke runs are outside the tiers.
+- Golden retains all existing suite rows. Include the completed inline AlpacaFarm comparison (campaign `1795718270695979778-f6316e`) alongside standard roles in reporting. Silver retains the adaptive and fixed-source transfer tables and adds matched full SEP β=0/1, semantic QA and legitimate-task utility. Bronze covers further checkpoint transfer, prompt ablations, additional full-SEP strengths and joint credibility–injection evaluation. Copper covers high-strength stress tests, canaries and other exploratory diagnostics.
+- After Golden, prioritize grading existing responses and reusing completed studies. The first proposed new inference is the missing full-SEP Instruct β=0 control (287 shards). Reuse β=1 from `1795846737335285044-d66978` if still valid. The optional Bronze WebQA extension adds Vanilla SFT + ASIDE Simple2 at β=.5 and .75 (74 shards). Counts are planning estimates from the earlier cache review.
+- Documentation only, based on Git `357e3bf620ba282cfbf94bf35683e4b6d965adf4`, both historical workbooks and completed comparisons. No code, suite or cache changes. No analysis of Golden campaign `1796967037098905773-21e0dd`. Preserve the v17 launch record and wait for completion and a user request before validating results. No new compute authorized.
+
 # Delta — December 11, 2026 / Golden grid, suite, and campaign (v17)
 
 ## Dec11 v17 Delta 1. Grid definitions and baseline conventions
