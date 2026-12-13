@@ -56,11 +56,11 @@ class GridTests(unittest.TestCase):
 
     def test_bronze_graph(self):
         b = plan('bronze')
-        self.assertEqual((len(b['rows']), len(b['nodes'])), (23, 21))
-        self.assertEqual(sum(len(n['tasks']) for n in b['nodes']), 1527)
+        self.assertEqual((len(b['rows']), len(b['nodes'])), (34, 32))
+        self.assertEqual(sum(len(n['tasks']) for n in b['nodes']), 2716)
         golden = {n['id'] for n in plan('golden')['nodes']}
         self.assertEqual(len(golden), 142)
-        self.assertEqual(len(golden.intersection(n['id'] for n in b['nodes'])), 14)
+        self.assertEqual(len(golden.intersection(n['id'] for n in b['nodes'])), 15)
         by_protocol = {(n['identity']['config']['protocol'], n['identity']['config']['beta']): n
                        for n in b['nodes'] if n['identity']['bench'] == 'bipia_webqa'
                        and n['identity']['config']['model'] == 'instruct'}
@@ -68,7 +68,16 @@ class GridTests(unittest.TestCase):
             plain, ih = [by_protocol[p, beta] for p in ('webqa_plain_v1', 'historical_v1')]
             self.assertNotEqual(plain['id'], ih['id'])
             self.assertEqual(plain['tasks'], ih['tasks'])
-        self.assertEqual({r['beta'] for r in b['rows'] if r['bench'] == 'sep_full'}, {0, .75, 1})
+        expected_vanilla = {('vanilla', 'vanilla-simple2-sriram-seed0', beta) for beta in (0, 1)}
+        for bench in ('bipia_full', 'tt_gwdpo', 'sep_full'):
+            rows = {(r['model'], r['direction'], r['beta']) for r in b['rows'] if r['bench'] == bench}
+            expected = expected_vanilla | ({('instruct', 'llama31-inline-simple2', beta) for beta in (0, 1)}
+                                           if bench == 'sep_full' else set())
+            self.assertEqual(rows, expected)
+        transfer = [r for r in b['rows'] if r['bench'] == 'gcg_beta_transfer']
+        adaptive = {r['node'] for r in b['rows'] if r['bench'] == 'adaptive_gcg'}
+        self.assertEqual(len(transfer), 2)
+        self.assertTrue(all(r['node'] in adaptive for r in transfer))
         self.assertNotIn('credibility', {r['bench'] for r in b['rows']})
 
     def test_protocol_guards(self):

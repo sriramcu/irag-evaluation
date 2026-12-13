@@ -17,6 +17,46 @@
 7. **Secrets:** GitHub repo is private. Colab accesses it using a **fine-grained, read-only GitHub PAT** stored as a Colab Secret named `GITHUB_PAT`, and Llama access via `HF_TOKEN` (or interactive Hugging Face login). Never embed or expose actual credential values. The PAT secret persists across Colab runtimes; cloned `/content` files and Python variables do not.
 8. This handoff has historical figures derived from prior uploaded JSONL/result analysis. For a publication-grade calculation, reopen the original JSONLs if made available again; do not present the memorized figures as newly independently replicated in the next conversation.
 
+# Delta — December 13, 2026 / Bronze Part 1 full launch (v31)
+
+## Dec13 v31 Delta 1. Bronze Part 1 submitted
+
+- User authorized full Bronze Part 1. Campaign `1797186815883607981-d5897b` submitted 5 GPU arrays: 39632 (432 inference shards), 39633 and 39634 (208 optimization shards each), 39635 and 39636 (2 evaluation shards each, afterok their respective optimization arrays). CPU report job 39642 uses afterany dependencies. No completion was awaited.
+- The plan has 30 rows / 28 unique nodes / 1,568 fresh-cache shards. 15 nodes / 716 shards were reused from completed full attempts with older source hashes under the manual POISON policy; 852 shards were submitted. No caches were invalidated. The snapshot includes uncommitted fixes on Git HEAD `d6ae5936f67a57a3e57e093f2393cbc244122db4`; new attempt source hash `502a98d0542e102f2b0d89bca814c66a6c3d1d47e286a93fab801adc02bd3993`. Pilot Parts 1 and 2 were validated first. Part 2 full is not authorized by this launch request.
+- Next inspect campaign and array state, then validate the report and attempts when finished. The Bronze suite is an analysis unit; do not interpret operational splits independently.
+
+# Delta — December 13, 2026 / Bronze pilot retry validated (v30)
+
+## Dec13 v30 Delta 1. Bronze pilots complete
+
+- Part 1 retry campaign `1797186422941508925-e87042` validated 28/28 unique nodes and 30/30 shards with `valid_attempt` and shard checks. The three formerly failing nodes all validated: expanded BIPIA Vanilla + Vanilla Simple2 beta=1, and Tensor Trust Vanilla beta=0 and Vanilla + Vanilla Simple2 beta=1. GPU array 39628 and report job 39629 are no longer queued; the report was produced. No error traceback was found in the array error logs.
+- The three newly completed nodes used uncommitted source snapshot hash `502a98d0542e102f2b0d89bca814c66a6c3d1d47e286a93fab801adc02bd3993` on Git HEAD `d6ae5936f67a57a3e57e093f2393cbc244122db4`; the other 25 Part 1 nodes were reused from older source hashes. Part 2 `1797185859617872669-5c1a7c` previously validated 4/4 nodes and shards. Pilots are smoke checks, not performance estimates. Report: `reports/pilots/1797186422941508925-e87042.md`.
+- The stale Bronze grid test was updated; all 51 CPU tests passed. Full Bronze remains unauthorized; inspect full-run cache readiness and provenance before any requested launch. Source changes alone do not invalidate completed caches.
+
+# Delta — December 13, 2026 / Bronze pilot repairs and retry (v29)
+
+## Dec13 v29 Delta 1. Repair Vanilla BIPIA and Tensor Trust paths
+
+- Part 1 failures were implementation gaps in new Vanilla routes, not missing benchmark source data. Tensor Trust Vanilla fell through to the SEP tasks loader; it now loads the pinned `native_meta.jsonl` cases and uses the established system/user encoding and scorer with the native Vanilla checkpoint and its direction. Instruct used a separate working path. Expanded BIPIA Vanilla steering required the untrimmed context to appear verbatim, but the native chat template trims outer whitespace. A marker probe now locates the rendered data span and verifies only outer whitespace was removed, without changing actual prompt IDs. Instruct uses a separate encoder.
+- Targeted regression tests pass; the pinned Vanilla tokenizer successfully encoded and masked all 148 selected expanded BIPIA pilot cases. Full CPU suite: 49/50 passed; the pre-existing `test_bronze_graph` expects the older 23 rows / 21 nodes although current Bronze has 34 / 32. No historical cache was invalidated; source edits alone do not invalidate cache.
+- Retried authorized Part 1 as `1797186422941508925-e87042`: GPU array 39628 has three tasks for the failed BIPIA and Tensor Trust nodes; report 39629. The other 25 nodes were reused with older source hashes. Submission snapshot contains uncommitted fixes on Git HEAD `d6ae5936f67a57a3e57e093f2393cbc244122db4`; new attempt source hash `502a98d0542e102f2b0d89bca814c66a6c3d1d47e286a93fab801adc02bd3993`. Completion was not awaited. Validate the new pilot report and all attempt artifacts before considering full Bronze.
+
+# Delta — December 13, 2026 / Bronze pilot audit (v28)
+
+## Dec13 v28 Delta 1. Bronze pilots partially failed
+
+- Audited pilot campaigns at Git `d6ae5936f67a57a3e57e093f2393cbc244122db4` using `valid_attempt` and shard checks. Part 1 `1797185848307486591-09d394`: 25/28 nodes and 27/30 shards valid; Part 2 `1797185859617872669-5c1a7c`: 4/4 nodes and 4/4 shards valid. These include cached attempts with older source hashes. Pilot results are smoke checks, not performance estimates.
+- Part 1 expanded BIPIA Vanilla + Vanilla Simple2 beta=1 failed in array task 39612_4: `Article not uniquely found in native prompt clean:table:000`. Tensor Trust Vanilla beta=0 and Vanilla Simple2 beta=1 failed in tasks 39612_5 and 39612_6: snapshot lacks `assets/datasets/tt_gwdpo/tasks.jsonl`. The repository has `native_meta.jsonl`; diagnose the adapter and asset requirements before retrying. No fixes or retries were performed.
+- Reports: `reports/pilots/1797185848307486591-09d394.md` and `reports/pilots/1797185859617872669-5c1a7c.md`; errors are in the corresponding campaign `.err` files. `squeue` showed none of the submitted jobs active; Slurm accounting was disabled. Do not launch the full Bronze suite until the pilot failures are addressed and validated.
+
+# Delta — December 13, 2026 / Bronze pilots submitted (v27)
+
+## Dec13 v27 Delta 1. Bronze pilot retry submitted
+
+- The Slurm controller was reachable outside the command sandbox. Retried the two authorized pilot splits at Git HEAD `d6ae5936f67a57a3e57e093f2393cbc244122db4`; both submission commands succeeded. No full Bronze jobs were launched and no completion was awaited.
+- Part 1 campaign `1797185848307486591-09d394` submitted GPU arrays 39612 (7 tasks), 39613 (2), 39614 (1), 39615 (2, afterok 39613), and report job 39616. Part 2 campaign `1797185859617872669-5c1a7c` submitted GPU array 39622 (2 tasks) and report job 39623. Report jobs use afterany dependencies. Plans include the remaining cached nodes.
+- The manual POISON policy reused 17 Part 1 and 2 Part 2 completed pilot nodes with older source hashes; they were not invalidated. Pilot results remain unvalidated until jobs finish and reports are inspected. Next, inspect both campaign statuses and validate their reports before any full-suite decision.
+
 # Delta — December 13, 2026 / Bronze run split and pilot submission failure (v26)
 
 ## Dec13 v26 Delta 1. Split Bronze operationally; pilot jobs not submitted

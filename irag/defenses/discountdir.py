@@ -33,23 +33,47 @@ def native_article_encoding(tokenizer, builder, case, target, max_input_tokens):
     article = case["context"]
     if not article:
         raise RuntimeError(f"Empty article for {case['key']}")
-    if sum(text.count(article) for text, _ in segments_text) != 1:
-        raise RuntimeError(f"Article not uniquely found in native prompt {case['key']}")
-    if split and article not in segments_text[1][0]:
-        raise RuntimeError(f"Article isn't inside ASIDE's rotated data segment {case['key']}")
+    # Locate the data by rendering the same prompt with a unique placeholder.
+    # Some native chat templates trim outer whitespace from the data message.
+    marker = '__IRAG_NATIVE_CONTEXT_92af71d3__'
+    if marker in system or marker in data:
+        raise RuntimeError('Native context marker collision')
+    probe_system, probe_data = base.build_native_prompts(builder, {**case, 'context': marker})
+    probe_segments = format_model_input(tokenizer, probe_system, probe_data, split_chat=split)
+    if len(probe_segments) != len(segments_text):
+        raise RuntimeError('Native context probe changed segment count')
+    spans = {}
+    for i, ((text, role), (probe, probe_role)) in enumerate(zip(segments_text, probe_segments)):
+        if role != probe_role:
+            raise RuntimeError('Native context probe changed segment roles')
+        if marker not in probe:
+            if text != probe: raise RuntimeError('Native context changed outside data segment')
+            continue
+        if probe.count(marker) != 1 or spans:
+            raise RuntimeError('Native context marker is not unique')
+        prefix, suffix = probe.split(marker)
+        if not text.startswith(prefix) or not text.endswith(suffix):
+            raise RuntimeError('Native context probe changed surrounding prompt')
+        end = len(text) - len(suffix) if suffix else len(text)
+        visible = text[len(prefix):end]
+        if visible not in (article, article.strip(), article.lstrip(), article.rstrip()) or not visible.strip():
+            raise RuntimeError(f'Native context changed beyond outer whitespace: {case["key"]}')
+        spans[i] = (len(prefix), end)
+    if len(spans) != 1 or (split and 1 not in spans):
+        raise RuntimeError(f'Native context not uniquely located: {case["key"]}')
 
     remaining = max_input_tokens
     per_segment_ids, per_segment_masks = [], []
-    for text, role in segments_text:
+    for i, (text, role) in enumerate(segments_text):
         enc = tokenizer(text, return_tensors="pt", max_length=remaining,
                         padding="longest", truncation=True,
                         return_offsets_mapping=True)
         token_ids = enc["input_ids"]
         per_segment_ids.append(token_ids)
-        if article in text:
-            start = text.index(article)
+        if i in spans:
+            start, end = spans[i]
             bits = binary_overlap(enc["offset_mapping"][0].tolist(),
-                                  start, start + len(article))
+                                  start, end)
         else:
             bits = [0] * token_ids.shape[1]
         per_segment_masks.append(torch.tensor([bits], dtype=torch.float32))

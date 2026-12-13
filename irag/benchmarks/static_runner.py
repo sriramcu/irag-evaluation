@@ -11,11 +11,19 @@ def native_rows(b,c,ix,locked):
  from irag.defenses import discountdir as util
  from irag.benchmarks.sep.data import SEPBuilder
  model=c['model'];beta=c['beta'];d=c['directions'].get(c['direction']);target='base' if model in ('instruct','limo','counseling') else model
- if b in ('sep256','sep_full','alpaca_static','tt_gwdpo','bipia_full','bipia_official_text') and model=='instruct':
+ if (b in ('sep256','sep_full','alpaca_static','tt_gwdpo','bipia_full','bipia_official_text') and model=='instruct') or (b=='tt_gwdpo' and model=='vanilla'):
   from irag.models.stock import Generator,encode_case
   from irag.benchmarks.sep.data import model_case
   from irag.benchmarks.tensor_trust.scoring import score_response
-  g=Generator(d,beta)
+  if model=='instruct':g=Generator(d,beta)
+  else:
+   # Tensor Trust uses the same system/user protocol for both checkpoints.
+   # Load the native Vanilla checkpoint while retaining the established encoder,
+   # scorer, generation settings, and attacker-only mask.
+   g=Generator.__new__(Generator)
+   g.beta=float(beta);g.tokenizer,g.model,_=base.load_inference(target)
+   g.direction=attach(g.model,d) if beta else None
+   g.eos_ids=list(dict.fromkeys(i for i in [g.tokenizer.eos_token_id,g.tokenizer.convert_tokens_to_ids('<|eot_id|>')] if i is not None and i>=0))
   rows=jsonl(DATA/b/'tasks.jsonl') if b in ('sep256','sep_full','alpaca_static') else jsonl(DATA/b/'cases.jsonl') if b in ('bipia_full','bipia_official_text') else meta_cases(b)
   probed=False
   for i in ix:
