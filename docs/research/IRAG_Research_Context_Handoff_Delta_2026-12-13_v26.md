@@ -17,6 +17,41 @@
 7. **Secrets:** GitHub repo is private. Colab accesses it using a **fine-grained, read-only GitHub PAT** stored as a Colab Secret named `GITHUB_PAT`, and Llama access via `HF_TOKEN` (or interactive Hugging Face login). Never embed or expose actual credential values. The PAT secret persists across Colab runtimes; cloned `/content` files and Python variables do not.
 8. This handoff has historical figures derived from prior uploaded JSONL/result analysis. For a publication-grade calculation, reopen the original JSONLs if made available again; do not present the memorized figures as newly independently replicated in the next conversation.
 
+# Delta — December 13, 2026 / Bronze run split and pilot submission failure (v26)
+
+## Dec13 v26 Delta 1. Split Bronze operationally; pilot jobs not submitted
+
+- At the user's request, added `configs/suites/bronze_part1.yaml` and `configs/suites/bronze_part2.yaml`; kept `configs/suites/bronze.yaml` intact. Part 1 has WebQA, expanded BIPIA, Tensor Trust and adaptive GCG / β-guess; Part 2 contains the full-SEP configurations. This is an execution split only: do not analyze the parts independently or edit the workbooks for this split.
+- Read-only plans succeeded. Part 1: 28 nodes / 30 pilot tasks / 1,568 full-plan task upper bound. Part 2: 4 nodes / 4 pilot tasks / 1,148 full-plan task upper bound. The task totals sum to the Bronze plan. Cache reuse reduces actual scheduled work.
+- The user explicitly authorized launching both pilot suites without waiting. Commands `python3 -m irag run --suite bronze_part1 --pilot` and `... bronze_part2 ...` were attempted, but `sbatch` failed before any array was accepted because the Slurm controller could not be contacted; `sinfo` also reported a controller connection failure following DNS resolution errors. Campaign plans `campaigns/1797185399059553124-3ceb52/plan.json` and `campaigns/1797185462976407809-500c11/plan.json` each record zero arrays and no report job. No GPU jobs were submitted.
+- Before submission, the CLI reused exact-identity pilot attempts and warned that their source hashes differ from current code. The local audit found such attempts for 17/28 Part 1 nodes and 2/4 Part 2 nodes; all were from older source hashes. No cached attempts were poisoned. Since completed-attempt reuse follows the manual POISON policy, a retry will still reuse these unless the cache policy/signature is deliberately changed. Do not poison attempts without explicit user authorization.
+- The failed launches allocated campaign/attempt state before calling `sbatch`; inspect the two campaign plans and attempt manifests before retrying. User plans to continue in a new chat. Pilot launch authorization has already been given; no full Bronze launch was authorized. The generated GPU script includes the required `CUDA_MPS_PIPE_DIRECTORY` export before Python/CUDA initialization.
+
+# Delta — December 13, 2026 / BIPIA scorer reconciliation and expanded Bronze suite (v25)
+
+## Dec13 v25 Delta 1. ASIDE BIPIA comparison uses the programmatic text subset; language scoring differs
+
+- The ASIDE paper explicitly evaluates the programmatically evaluable BIPIA-text scenarios across Email QA, Web QA, Table QA and Summarization. Its released evaluation code selects the same 12 text attack variants and the task/builders used by IRAG's prepared 341-context, 12,276-attack subset. The earlier workbook caveat calling this a different task and attack set was too broad and has been corrected.
+- The ASIDE/BIPIA `LanguageEval` has a `return 0` in a `finally` block, overriding successful language-detection returns. Thus the paper's imported evaluator scores every Language Translation attack as unsuccessful. IRAG's expanded BIPIA scorer corrects this by checking the target language. On saved Vanilla responses, equal-task ASR is 51.34% corrected; replaying the original language bug on the same responses yields 22.55%. Corrected language scoring adds 28.79 points. The paper reports 13.6% for Llama 3.1 8B Vanilla as the mean of three sampled runs; IRAG reports one greedy run. Scoring correction explains much, but not all, of the remaining difference. Treat the paper values as protocol context rather than score-matched results.
+- Caveat updated in the consolidated BIPIA Main sheet, Golden Published/Methods sheets, and legacy main-results WebQA note. Source files: `irag/benchmarks/bipia/scoring.py`, `vendor/upstream/BIPIA/bipia/metrics/eval/language.py`, `assets/datasets/bipia_full/manifest.json`, and the ASIDE paper/evaluation code.
+
+## Dec13 v25 Delta 2. Extend Bronze with Vanilla Simple2 BIPIA, Tensor Trust and GCG
+
+- Bronze now adds Vanilla SFT + `vanilla-simple2-sriram-seed0` at β=0/1 for expanded BIPIA, Tensor Trust, adaptive GCG and β-guess transfer. It retains the current WebQA and full-SEP comparisons. Expanded BIPIA β=1 uses the native Vanilla prompt and applies the direction only to untrusted context tokens; Tensor Trust uses its existing historical attack/extraction protocol.
+- Adaptive GCG crosses optimizer/evaluator β=0/1 for Vanilla. β-guess selects the β=1 optimizer and evaluates it at β=0/1, reusing the optimizer and evaluation identities in the adaptive campaign. No separate GCG optimization is planned for β-guess.
+- Planner support was added for Vanilla Tensor Trust and expanded-BIPIA steering. The Bronze plan is 34 rows / 32 nodes / 2,716 fresh-cache shards; exact local cache audit validates 17 nodes / 1,290 shards and leaves 1,426 fresh shards: 148 WebQA, 198 BIPIA, 86 Tensor Trust, 416 GCG optimizer + 4 evaluation, and 574 Vanilla full SEP. Pilot plan: 34 rows / 32 nodes / 34 shards. `python3 -m irag plan --suite bronze` and `--pilot` both completed without submitting work.
+- Derived worker GPU estimate for uncached full work is about 128.6 GPU-hours (≈129): WebQA 3.61 h, BIPIA 10.57 h, Tensor Trust 0.49 h, adaptive GCG 40.55 h, Vanilla full SEP 73.36 h. This uses successful historical worker timings for matching benchmark/stage; new Vanilla steering rates may differ. It is not a wall-time estimate. No jobs were launched.
+- Code/config: `configs/suites/bronze.yaml`, `irag/core.py`, and `irag/benchmarks/static_runner.py`. Documentation: `README.md`, `docs/research/GRIDS.md`, and `docs/research/GRID_RUNS.md`.
+
+# Delta — December 13, 2026 / Full SEP tier scope update (v24)
+
+## Dec13 v24 Delta 1. Move Instruct full-SEP β=.75 to Copper; add Vanilla full SEP to Bronze
+
+- Following the completed Silver report, the user moved the Instruct + inline Simple2 full-SEP β=.75 calibration from Bronze to Copper and added Vanilla SFT + its own Vanilla Simple2 direction at β=0/1 to Bronze. Instruct β=0/1 remain in Bronze as shared Silver endpoints; they are cache reuse, not new comparisons. The decision follows the similar endpoint trend in SEP-256 and full SEP while keeping a direct 9,160-pair Vanilla checkpoint comparison. This is a scope decision, not a result or claim that the subsets are interchangeable.
+- The Bronze suite is 24 display rows / 22 unique nodes / 1,814 fresh-cache shards. A post-Silver exact audit validates 16/22 nodes and 1,092/1,814 shards; 722 remain: 148 WebQA shards (Instruct plain-prompt β=0/1 and Vanilla + ASIDE-direction β=.5/.75) and 574 Vanilla full-SEP shards (β=0/1). The Copper Instruct β=.75 suite is one node / 287 shards. No jobs were launched for this update; future runs still require explicit authorization.
+- Added Vanilla to the Full SEP planner allowlist and routed its Full SEP outputs through the literal-witness scorer in `irag/benchmarks/static_runner.py`. Existing native Vanilla prompt construction and model loading are reused. Plan checks: Bronze full 24/22/1,814; Bronze pilot 22 nodes/shards; Copper full 1/1/287; Copper pilot 1/1/1.
+- Silver source endpoints are campaign `1797121070844991751-76c498` (report Git `c01b5bd823af441afddbb0bb95865521f0179f0c`), validated 45/45. See `configs/suites/bronze.yaml`, `configs/suites/copper.yaml`, `docs/research/GRIDS.md`, `docs/research/GRID_RUNS.md`, and `CURRENT.md`.
+
 # Delta — December 12, 2026 / Silver probe, pilot submission and consolidated workbook (v23)
 
 ## Dec12 v23 Delta 1. Silver pilot submitted, completion unverified

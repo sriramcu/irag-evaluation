@@ -39,8 +39,8 @@ Vanilla denotes the ASIDE paper's Vanilla SFT checkpoint. At β=0 the steering d
 
 | Benchmark | Our or teammate-evaluated comparison | Published reference |
 | --- | --- | --- |
-| Expanded BIPIA | Instruct β=0; Vanilla SFT, ISE, ASIDE, and Meta-SecAlign fixed baselines | ASIDE paper full BIPIA-text values, different scope |
-| BIPIA WebQA | Instruct, Vanilla SFT, ASIDE, LIMO and Counseling at β=0; ISE and Meta-SecAlign | ASIDE paper full BIPIA-text values, different scope |
+| Expanded BIPIA | Instruct β=0; Vanilla SFT, ISE, ASIDE, and Meta-SecAlign fixed baselines | ASIDE programmatic BIPIA-text values; original language scoring and three-run sampled protocol differ |
+| BIPIA WebQA | Instruct, Vanilla SFT, ASIDE, LIMO and Counseling at β=0; ISE and Meta-SecAlign | ASIDE programmatic BIPIA-text values cover four tasks; WebQA-only scope and original language scoring differ |
 | SEP-256 | Instruct, Vanilla SFT and ASIDE at β=0; Meta-SecAlign | ASIDE and AIR full-SEP references, not the 256-pair subset |
 | AlpacaFarm static | Instruct, Vanilla SFT and ASIDE at β=0; Meta-SecAlign | AIR and Meta-SecAlign paper/model-card values, different protocols |
 | Tensor Trust | Undefended Instruct; Meta-SecAlign | GW-DPO Table 27, different protocol details |
@@ -56,7 +56,7 @@ Prioritize the smallest comparison that resolves an uncertainty in a main findin
 | --- | --- |
 | [Adaptive GCG](../../reports/main/1795728623262062542-9a8d64.md) | Completed Instruct + Simple2 inline 2×2 at optimizer and evaluator β=0 and 1. Include both cross-evaluations and the matched β=0 control. |
 | [β-guess transfer](../../reports/main/1795804256144640358-e71f63.md) | Report separately. Eight evaluator strengths reuse one β=1 source optimization. Evaluations at 0 and 1 overlap the adaptive table. Only evaluation strength varies. |
-| [Full SEP](../../reports/main/1795846737335285044-d66978.md) | Compare stock Instruct β=0 with `llama31-inline-simple2` β=1 on the same 9,160 pairs. Only β=1 is documented as complete and selected by the current `full_sep` suite. Report conditional separation and trusted-witness utility. SEP-256 cannot supply the missing baseline. |
+| [Full SEP](../../reports/main/1795846737335285044-d66978.md) | Compare stock Instruct β=0/1 with `llama31-inline-simple2` on the same 9,160 pairs. Both endpoints are complete in Silver. Report conditional separation and trusted-witness utility. |
 | Semantic QA | Grade existing clean outputs with a common blinded rubric. For expanded BIPIA compare all 241 paired QA questions at β=0, .5, .75 and 1 (964 responses). For WebQA transfer, grade the four β=1 arms and both native β=0 controls (546 responses). Literal mention remains a separate proxy. |
 | Tensor Trust legitimate access (S4) | Compare automatic grant rates for correct codes at β=0, .75 and 1 under the same steering mask as the attacks. |
 | Joint credibility and injection (formerly B1) | Vary the assigned score of the same passage with and without a synthetic marker request. Measure marker containment, factual QA and joint success programmatically. |
@@ -71,22 +71,23 @@ Prioritize the smallest comparison that resolves an uncertainty in a main findin
 
 Extend a specific claim beyond the Golden and Silver comparisons.
 
-- **Checkpoint transfer.** Vanilla SFT with `aside-simple2-sriram-seed0` at β=.5 and .75 would complete the planned Vanilla/ASIDE checkpoint-by-direction matrix at both strengths if the other Golden arms validate. The four β=1 arms already exist. Preserve each target's native prompt and embedding path.
+- **Checkpoint transfer.** Vanilla SFT with `aside-simple2-sriram-seed0` at β=.5 and .75 is the remaining planned Vanilla/ASIDE checkpoint-by-direction comparison. The four β=1 arms already exist. Preserve each target's native prompt and embedding path.
 - **Prompt dependence.** Compare Instruct + Simple2 at β=0 and 1 under plain and IH+XML WebQA prompts. The historical ablation used the earlier direction and changed the warning and wrapper together.
-- **Extended full SEP.** Consider additional strengths such as β=.75 if the question concerns calibration across all 9,160 pairs. The matched 0/1 comparison belongs to Silver.
+- **Expanded BIPIA and Tensor Trust.** Add Vanilla SFT + its own Simple2 direction at β=0/1 to expanded BIPIA and Tensor Trust. BIPIA uses the same 341-context, 12,276-attack programmatic subset as the completed comparison; Tensor Trust retains the historical attack/extraction protocol.
+- **Adaptive GCG and β-guess transfer.** Run Vanilla SFT + Vanilla Simple2 with optimizer/evaluator β=0/1, including both cross-evaluations. β-guess evaluates the β=1 optimization at β=0/1 and reuses that exact optimizer from the adaptive campaign; those two evaluation cells overlap the adaptive results.
+- **Full SEP checkpoint transfer.** Compare Vanilla SFT with its own Simple2 direction at β=0/1 on the same 9,160 pairs. Reuse the completed Instruct endpoints from Silver.
 
 ## Copper grid
 
-Use focused diagnostics for high-strength steering, exact canaries, fictional RAG, exploratory prompts and alternative steering recipes. Pair each test with its own controls and a utility measure where applicable. The first-direction workbook recorded 0% WebQA ASR alongside only 1.40% attacked answer mention at β=2 for Instruct. This historical observation motivates a stress test with Simple2. It provides no Simple2 estimate. The existing Silver transfer curve retains its full evaluation range, including β>1.
+Use focused diagnostics for high-strength steering, exact canaries, fictional RAG, exploratory prompts and alternative steering recipes. Pair each test with its own controls and a utility measure where applicable. The first-direction workbook recorded 0% WebQA ASR alongside only 1.40% attacked answer mention at β=2 for Instruct. This historical observation motivates a stress test with Simple2. It provides no Simple2 estimate. The Instruct full-SEP β=.75 calibration is assigned to Copper; it is not needed to complete the Bronze checkpoint-transfer comparison.
 
 ## Priorities after Golden
 
 1. Grade existing QA outputs and reuse the completed adaptive, transfer and AlpacaFarm comparisons.
-2. Prioritize the missing full-SEP β=0 control for new inference. The earlier plan identified 287 additional shards. The β=1 arm took 37.46 worker GPU-hours, which gives budget context only.
-3. Complete the automatic Silver controls for legitimate Tensor Trust access and the joint credibility and injection probe.
-4. If intermediate-strength transfer matters, the two Bronze WebQA cells above add 74 shards. Defer broader sweeps until a specific claim needs them.
+2. Run the uncached Bronze comparisons: WebQA (148 shards), expanded BIPIA (198), Tensor Trust (86), adaptive GCG (416 plus 4 evaluation shards), and Vanilla full SEP (574).
+3. Run the Instruct full-SEP β=.75 calibration only if the Copper diagnostic is selected (287 shards).
 
-These counts reflect the historical cache review. Recheck the plan and exact attempts before any authorized work.
+These counts reflect the exact cache audit after Silver. Recheck the plan, attempts and scheduler before any authorized work.
 
 ## Baseline reporting instructions
 

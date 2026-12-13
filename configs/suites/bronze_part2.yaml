@@ -1,0 +1,8 @@
+# Operational split of Bronze: full SEP only.
+# Keep configuration values aligned with bronze.yaml so cache identities match.
+experiments: [sep_full]
+experiment_overrides:
+  sep_full:
+    configurations:
+    - {model: instruct, direction: llama31-inline-simple2, betas: [0, 1]}
+    - {model: vanilla, direction: vanilla-simple2-sriram-seed0, betas: [0, 1]}

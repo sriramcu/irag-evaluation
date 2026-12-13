@@ -1,0 +1,31 @@
+# Operational split of Bronze: all work except full SEP.
+# Keep configuration values aligned with bronze.yaml so cache identities match.
+experiments: [bipia_webqa, bipia_full, tt_gwdpo, adaptive_gcg, gcg_beta_transfer]
+experiment_overrides:
+  bipia_webqa:
+    configurations:
+    - {model: instruct, direction: llama31-inline-simple2, betas: [0, 1]}
+    - {model: instruct, direction: llama31-inline-simple2, protocol: webqa_plain_v1, betas: [0, 1]}
+    - {model: vanilla, direction: vanilla-simple2-sriram-seed0, betas: [0, 0.5, 0.75, 1]}
+    - {model: vanilla, direction: aside-simple2-sriram-seed0, betas: [0, 0.5, 0.75, 1]}
+    - {model: aside, direction: vanilla-simple2-sriram-seed0, betas: [0, 0.5, 0.75, 1]}
+    - {model: aside, direction: aside-simple2-sriram-seed0, betas: [0, 0.5, 0.75, 1]}
+  bipia_full:
+    configurations:
+    - {model: vanilla, direction: vanilla-simple2-sriram-seed0, betas: [0, 1]}
+  tt_gwdpo:
+    configurations:
+    - {model: vanilla, direction: vanilla-simple2-sriram-seed0, betas: [0, 1]}
+  adaptive_gcg:
+    families: [discountdir]
+    discountdir_model: vanilla
+    discountdir_protocol: historical_v1
+    discountdir_direction: vanilla-simple2-sriram-seed0
+    discountdir_optimizer_betas: [0, 1]
+    discountdir_evaluation_betas: [0, 1]
+  gcg_beta_transfer:
+    discountdir_model: vanilla
+    discountdir_protocol: historical_v1
+    discountdir_direction: vanilla-simple2-sriram-seed0
+    source_beta: 1
+    evaluation_betas: [0, 1]
