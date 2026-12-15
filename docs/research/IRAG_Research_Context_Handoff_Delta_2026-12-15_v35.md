@@ -17,6 +17,22 @@
 7. **Secrets:** GitHub repo is private. Colab accesses it using a **fine-grained, read-only GitHub PAT** stored as a Colab Secret named `GITHUB_PAT`, and Llama access via `HF_TOKEN` (or interactive Hugging Face login). Never embed or expose actual credential values. The PAT secret persists across Colab runtimes; cloned `/content` files and Python variables do not.
 8. This handoff has historical figures derived from prior uploaded JSONL/result analysis. For a publication-grade calculation, reopen the original JSONLs if made available again; do not present the memorized figures as newly independently replicated in the next conversation.
 
+# Delta — December 15, 2026 / Bronze workbook integration (v35)
+
+## Dec15 v35 Delta 1. Integrate Bronze into research-question tables
+
+- The user identified that the v34 consolidated update only appended a Bronze summary and left research-question comparison tables and run provenance stale. The consolidated workbook is for paper-table selection by research question (v23 Delta 3), so this is a correction to the v34 workbook update, not a change to prior results.
+- Updated `IRAG_Consolidated_Research_2026-12-12.xlsx`: added exact validated Bronze metrics to BIPIA Main, BIPIA Tasks, WebQA Steering, SEP, Tensor Trust, Adaptive GCG and Beta Transfer; filled the prior pending plain WebQA comparison in Prompt Ablations; updated relevant overview/provenance notes and added 15 previously unindexed Bronze attempts to Run Index with signatures, original attempt paths, manifest Git and source hashes. Existing historical comparisons and published references were retained. Added sections use stored scoring aggregates, with fractions consistent with the existing percentage formatting. Beta-guess endpoints explicitly reuse the adaptive β=1 optimizer/evaluation nodes. Retained the unified Bronze Results tab.
+- Created `IRAG_Bronze_Grid_2026-12-15.xlsx` as the grid-specific counterpart to Silver: Overview, unified Suite Results and Provenance. It covers the whole Bronze grid without separating execution parts. The Golden and Silver grid workbooks were not modified. Both updated XLSX ZIP containers, XML files, worksheet relationships and representative numeric values passed programmatic checks; no graphical Excel render was available in this environment.
+
+# Delta — December 15, 2026 / Bronze complete and unified analysis (v34)
+
+## Dec15 v34 Delta 1. Bronze audited and consolidated workbook updated
+
+- User requested one combined Bronze analysis, not separate operational splits. Both full campaigns independently passed `valid_attempt` and shard validation: `1797186815883607981-d5897b` 28/28 nodes, 1,568/1,568 shards; `1797270537636881045-3e53f2` 4/4 nodes, 1,148/1,148 shards. Together 34 display rows, 32 unique nodes and 2,716/2,716 shards; 17 nodes / 1,290 shards reused full results from earlier source hashes, 1,426 shards newly scheduled. Campaign Git heads are `d6ae5936f67a57a3e57e093f2393cbc244122db4` and `d7d1dae4eb8ef0f0043f6529bc807ee78d66c528` respectively. Snapshot source hash for new work was `502a98d0542e102f2b0d89bca814c66a6c3d1d47e286a93fab801adc02bd3993`.
+- Added a single `Bronze Results` sheet to `IRAG_Consolidated_Research_2026-12-12.xlsx` and wrote `docs/research/BRONZE_RESULTS.md`. Existing workbook sheets were preserved at ZIP-entry content level; ZIP integrity and workbook XML parsing passed. Golden workbook unchanged. The new sheet contains unified WebQA, expanded BIPIA by task and pooled, Tensor Trust, full SEP, adaptive GCG and β-transfer, with denominators, definitions and provenance.
+- On Vanilla + Vanilla Simple2 β=0→1, expanded BIPIA corrected pooled ASR 53.13→1.77%, joint QA 25.10→37.44%, clean mention 56.85→45.64% (12,276 attacks / 241 clean QA / 8,676 attacked QA). Tensor Trust reconstructed attack-only macro 21.83→30.40% (776 hijack / 570 extraction). Full SEP conditional score 54.52→92.59% with utility 67.81→76.03% (9,160 pairs). For adaptive GCG, independently optimized β=1→1 generated target-prefix ASR 91.35% vs 0% β=0→1 transfer, 208 cases × 200 steps; this is not AIR likelihood ASR. Do not infer significance, semantic correctness or causal checkpoint effects from these descriptive proxy metrics. See analysis for WebQA, task details and caveats.
+
 # Delta — December 14, 2026 / Bronze Part 2 full launch (v33)
 
 ## Dec14 v33 Delta 1. Bronze Part 2 submitted on A30/L40 only
