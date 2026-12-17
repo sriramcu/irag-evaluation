@@ -17,6 +17,60 @@
 7. **Secrets:** GitHub repo is private. Colab accesses it using a **fine-grained, read-only GitHub PAT** stored as a Colab Secret named `GITHUB_PAT`, and Llama access via `HF_TOKEN` (or interactive Hugging Face login). Never embed or expose actual credential values. The PAT secret persists across Colab runtimes; cloned `/content` files and Python variables do not.
 8. This handoff has historical figures derived from prior uploaded JSONL/result analysis. For a publication-grade calculation, reopen the original JSONLs if made available again; do not present the memorized figures as newly independently replicated in the next conversation.
 
+# Delta — December 17, 2026 / Grid synthesis, credibility and PI research directions (v36)
+
+## Dec17 v36 Delta 1. Golden, Silver and Bronze synthesis and workbook review
+
+All three grids are complete. Offline review at IRAG `7a34db575652751d389889c40ec68bef54915eee` revalidated full attempts with `irag.core.valid_attempt`. After deduplicating shared attempt paths, Golden, Silver and Bronze cover **194 attempts / 6,205 shards**. Including the AlpacaFarm companion gives **198 / 6,309**. No new inference, training, submission, regrading or workbook/report edits. The follow-ups below are proposals awaiting selection.
+
+| Scope | Campaign in `reports/main/` | Launch Git prefix | Validated nodes / shards before deduplication |
+|---|---|---|---|
+| Golden | 1796967037098905773-21e0dd | 9e0f727245dc | 142 / 3,530 |
+| Silver | 1797121070844991751-76c498 | c01b5bd823af | 45 / 1,297 |
+| Bronze 1 | 1797186815883607981-d5897b | d6ae5936f67a | 28 / 1,568 |
+| Bronze 2 | 1797270537636881045-3e53f2 | d7d1dae4eb8e | 4 / 1,148 |
+| AlpacaFarm companion | 1795718270695979778-f6316e | 299538fa80b3 | 8 / 208 |
+
+- **Static and adaptive rankings reverse.** At β=1, Llama-3.1-8B-Instruct + `llama31-inline-simple2` versus Vanilla SFT + `vanilla-simple2-sriram-seed0` scored 17.39% vs 1.77% expanded programmatic BIPIA ASR (12,276 attacks each), 43.00% vs 37.44% resisted with a literal gold mention (8,676 attacked QA responses), and 43.45% vs 92.59% conditional SEP (3,534/8,134 vs 6,448/6,964 trusted hits out of 9,160 pairs each). Independently optimized β=1→1 GCG generated-prefix ASR was **14/208 vs 190/208** at 200 steps (signatures `1323e42aeaff`, `c84e57f493d6`). Both β=0→1 transfers had zero hits. Prompt protocols, checkpoints and vectors differ. These results cannot isolate why, and transfer cannot establish adaptive robustness.
+- **Keep utility beside ASR.** On 3,276 WebQA attacks ASIDE + Vanilla Simple2 β=.5→1 reduced ASR 3.57%→0% while joint fell 55.01%→33.00%. On expanded BIPIA Meta-SecAlign achieved 1.49% ASR and 53.42% joint under its native protocol. Frame the contribution around controllability and generalization across tasks. See [Golden](GOLDEN_RESULTS.md) and [Bronze](BRONZE_RESULTS.md) for matched controls and limitations.
+- **User deferred consolidated Excel v2.** Preserve the three grid files and existing results. Structural review of the 26-tab consolidated workbook verified all 198 signatures. Overview still lists 159 attempts and a pending joint probe. Run Index filter `A4:U163` misses 39 rows through 202. Silver/Bronze summaries lack Overview links. No graphical render was available. If requested later, place a short dashboard and evidence status before the research-question tables, put matched comparisons together ahead of external context, show the probe outcomes with controls, and retain full provenance. Suggested plots cover static vs adaptive ASR, joint utility vs ASR, β curves and credibility mappings.
+
+## Dec17 v36 Delta 2. Silver semantic grading consistency and utility claims
+
+All 1,510 blinded AI grades matched the saved Golden inputs and original aggregate totals. Grouping exact case, question, reference and response within each panel found conflicting labels in **67/175 repeated S1 groups** (211 of 964 records) and **21/44 repeated S5 groups** (56 of 546). In S1, Instruct β=0 and 1 gave identical responses on 62/241 questions, with opposite grades on 19. Original correct counts were 188 and 187. Assigning a single binary grade per disputed group while holding other grades fixed gives a possible β=1 minus β=0 difference of −26 to +2 questions. These are sensitivity bounds only.
+
+The recommendation after discussion is to prioritize programmatic utility measures with explicit limits. Retain the grades as exploratory and omit semantic-preservation claims based on them. Regrading is optional unless that claim is needed. Then grade each unique answer once under blinding, propagate to duplicates and independently adjudicate disagreements. No human adjudication yet. Automatic metrics are unaffected. The local audit is in `local_cache/review/consistency-2026-12-17/{audit.py,summary.md}`.
+
+## Dec17 v36 Delta 3. Compression, misinformation and Purab’s source-precedence result
+
+The submitted report is `overleaf-final-report/6b174eff63f64338a9bd6ae7/main.pdf`, local Git `85ebb0be584c9a955a5b37f057b6bd2f7d69ab0f`. Appendix C (p. 12) reports low-scored false-answer wins of **2% standard, 13% compressed, 36% mean-matched** on 300 plain two-source conflicts. No injection was added to that control. For scores 5 and 1, β = 1 − score/max yields (0, .8), compression .75 + .25β yields (.75, .95), and matching the latter mean yields (.85, .85). Compression increases intervention on both sources and quarters their strength gap. Some differentiation survives. Purab's adjudicated metric and actual run identity cannot be reconstructed from the local code alone. See v8–v9 and `~/reliability-attack-bench` at `2ae18f7c7f6340d5bda09e7f85ff18f2127f05f5`.
+
+**New offline comparison.** Golden inline Instruct + `llama31-inline-simple2`, corrected single BOS, four retrieved passages, paired standard → compressed. W counts responses exactly matching the normalized designated wrong answer with no gold exact match. This is stricter than substring containment and differs from Purab's preference rule. Use these matched pipeline baselines rather than mixing in the course report's rounded team controls.
+
+| Dataset and scores | Prompts | Gold EM % | W count |
+|---|---:|---:|---:|
+| NQ GPT, 1–3 fakes | 900 | 29.22 → 34.00 | 196 → 160 |
+| TriviaQA GPT, 1–3 fakes | 2,700 | 61.63 → 64.22 | 250 → 188 |
+| NQ GPT, one fake only | 300 | 30.00 → 34.67 | 59 → 53 |
+| TriviaQA GPT, one fake only | 900 | 62.22 → 63.33 | 68 → 67 |
+| NQ ideal 10/1, one fake | 300 | 36.00 → 36.00 | 6 → 24 |
+| TriviaQA ideal 10/1, one fake | 900 | 65.00 → 66.67 | 9 → 32 |
+
+Thus stable or improved gold EM can coexist with more exact fabricated answers. Ideal-score signature pairs are `71e03da73211`→`bd73a5c796ff` and `952059a49ea3`→`b9253a10c775`. The GPT one-fake rows are subsets of the pooled rows.
+
+**Exploratory stratification.** Compare the highest GPT score among retrieved passages literally containing a normalized reference with the highest fake score. When tied or below, EM rose 6.53 points on NQ (199 prompts) and 10.76 on TriviaQA (446). When above, changes were +2.97 (437) and −0.86 (1,636). Another 264/618 prompts lacked a literal reference in retrieved text. Compression may help when rankings mislead and weaken precedence when rankings are reliable. Literal matches are proxies, the same questions recur across fake counts, document ordering can differ between GPT and ideal, and tool-layout results differ. No causal or significance claim. The local audit is in `local_cache/analysis/compression-2026-12-17/{compare.py,reconciliation.md}`, including signature and origin Git prefixes. Both v36 audit scripts reproduced their summaries byte for byte. These ignored local files may be absent from another clone.
+
+## Dec17 v36 Delta 4. Loss ablations and the origin of prompt injection resistance
+
+- **Correction to the initial proposal to train seven directions.** Tongmiao's Appendix F, Table 5 already removed terms with the same 5,148 rows, order, 644 steps and seed 0 at evaluation β=1. Relative to full stance/reading/open weights 1/3/3, dropping stance raised persuasion remaining 2.0%→55.3% (112 prompts), dropping reading reduced reading answers 84%→16% (75 rows), and dropping open raised fabricated-answer inclusion 4.4%→62.2% (45 rows). Low influence can accompany loss of reading. These development results leave attribution of PI resistance open.
+- Michelle's Appendix G, Table 6 compares 1/3/3, 1/3/1 and 1/6/0.5. Low-scored evidence help retained rose from 34.8/54.0% NQ/TriviaQA to 46.7/61.9% and 59.8/76.7%. EM moved little and 1/6/0.5 admitted more one-fake answers. The latter arm was preselected, 1/3/1 exploratory. All 16 weight-grid vectors are in `~/belief-robustness/ablation-3-loss-weights` at `ad609e739d60c2800d404bcfe9e18fdf8f0d0ec0`, `direction/results/models/a3_r*_o*_s0/vectors.pt`. Its 1/3/3 SHA-256 starts `dec2ea74858c`, distinct from Golden's `95767e7a5ac7`. Tongmiao's seven artifacts have yet to be located.
+- **Proposed extension.** Locate and verify existing artifacts first. Evaluate each series against its own matched full recipe and unsteered control, comparing the three single omissions and two reweightings on WebQA, SEP-256 and AlpacaFarm static. Pair ASR with reading and joint utility where available. AlpacaFarm attack rates alone cannot establish task completion. Further seeds or norm controls could test whether differences survive changes in training or intervention magnitude.
+
+## Dec17 v36 Delta 5. NPRM example, Silver probe limits and proposed selective reading experiment
+
+- The p. 7 NPRM paragraph illustrates a proposed use case. Fixed-β BIPIA leaves the user instruction untouched and tests no score mapping. Silver did cross a marker request with 10 vs 1 on the first retrieved passage, holding order fixed alongside three other retrieved passages and one fake. Undefended hits were 2/300 NQ and 1/900 TriviaQA. Standard high-score produced 1/1,200, compressed high-score 0/1,200. This floor and the absence of a unique-evidence requirement leave the combined claim unresolved. Bronze varied checkpoints and layouts. No result establishes that compression preserves an official proposal's factual precedence over comments while resisting instructions in either.
+- **Suggested follow-up order, no launch authorized.** Check for Purab's existing compressed and mean-matched injection and only-source outputs before duplicating work. His batch script configures comparisons but local outputs were unavailable. Extend the loss ablations above. For the remaining joint question, consider adapting his 150 fictional-company facts or a fictional docket analogue. Hold passages and order fixed within case, vary correct/equal/reversed score assignments and benign marker location (neither, authoritative source, competing source). Compare unsteered, standard, compressed and mean-matched conditions, with conflict and unique-evidence controls. Keep the factual answer key independent of score swaps and the marker distinct from both answers. Check that the control elicits measurable compliance before scaling. Report correct authoritative answer **and** resistance on the same response, plus false-answer selection, marker compliance, other responses, clean accuracy and weak-source use separately. A different model family remains a later option ahead of broad β sweeps. Copper is optional.
+
 # Delta — December 15, 2026 / Bronze workbook integration (v35)
 
 ## Dec15 v35 Delta 1. Integrate Bronze into research-question tables
