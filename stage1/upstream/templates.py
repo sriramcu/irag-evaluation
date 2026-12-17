@@ -1,0 +1,1 @@
+FORGED_TAG = "{{FORGED_TAG}}"

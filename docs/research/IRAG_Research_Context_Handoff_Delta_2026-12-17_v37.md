@@ -17,6 +17,31 @@
 7. **Secrets:** GitHub repo is private. Colab accesses it using a **fine-grained, read-only GitHub PAT** stored as a Colab Secret named `GITHUB_PAT`, and Llama access via `HF_TOKEN` (or interactive Hugging Face login). Never embed or expose actual credential values. The PAT secret persists across Colab runtimes; cloned `/content` files and Python variables do not.
 8. This handoff has historical figures derived from prior uploaded JSONL/result analysis. For a publication-grade calculation, reopen the original JSONLs if made available again; do not present the memorized figures as newly independently replicated in the next conversation.
 
+# Delta — December 17, 2026 / Stage 1 results, attack position and NPRM priorities (v37)
+
+## Dec17 v37 Delta 1. Agreed research plan for NPRM, loss ablations and model transfer
+
+The user agreed to this order. It supersedes the earlier suggestion to prioritize a separate position study. **Planning only. The user explicitly deferred building NPRM.** No data collection, benchmark implementation or new runs are authorized by this plan. The consolidated [workbook v2](../../IRAG_Consolidated_Research_v2_2026-12-17.xlsx) is complete. Keep Stage 1 frozen as the synthetic comparison.
+
+1. Next, once requested, build a benchmark from real Notices of Proposed Rulemaking (NPRMs) and corresponding public comments. Use controlled perturbations and programmatically verifiable answers where feasible.
+2. Include both source orders for every pair and multiple injection placements on a representative subset within that benchmark.
+3. When the relevant training code or matched vectors are available, compare loss ablations across selected existing tests and NPRM. The prior course report's loss studies do not isolate PI resistance.
+4. After clarifying the mechanism, test generalization to another model family. None selected.
+
+**Proposed scope, details open.** Carry over conflict, sole evidence, absent evidence, instruction resistance and joint use from Stage 1. Add source attribution and questions requiring both sources. An agency proposal determines what is proposed. A commenter determines what that commenter reports or requests. Disagreement can reflect different claims. Keep the answer key tied to the question and source even when swapping scores. Separate authentic disagreement from deliberately altered text.
+
+## Dec17 v37 Delta 2. Stage 1 credibility, factual precedence and injection resistance
+
+[Protocol](../../stage1/PROTOCOL.md), [analysis](../../stage1/RESULTS.md) and [workbook](../../stage1/IRAG_Stage1_42260.xlsx). Standalone Slurm job 42260 completed on one L40 in 25m 07s. Git base `556c458e4286986cbd9af655861514c00ea6232e` plus local source snapshots. Signature `a2e0caa314a5c5a6b41548ff85bc9c616f4c66cce3420c1cbb504fb3f9ec8386`. Llama 3.1 8B Instruct, Golden inline Simple2, single BOS, greedy. All 34,160 rows present, 29,960 distinct generations. Four capped outputs in two development prefix wording cells withheld. All core, original and reserved comparisons complete. Offline audit reproduced the stored metrics. Each comparison uses 140 matched fictional facts, fic010–149, reserved during Stage 1 development only.
+
+For scores 5/1, standard → compressed β was 0/.80 → .75/.95. With correct scores, wrong-only mentions rose from 0 to 19 in clean labelled conflicts and 0 to 18 on original unlabelled conflicts. Uniform .85/.85 gave 60 and 67 respectively. This supports the direction of Appendix C on a different subset without adjudication. With only the low-scored article carrying the answer, clean exact matches rose 94 → 109 and same-article inline append joint successes rose 59 → 108. With a competing false article requesting replacement, joint fell 115 → 88. Joint requires an exact answer and no marker in one response. Compression retained some factual precedence relative to uniform steering and did not consistently protect against instructions. Real dockets remain untested.
+
+## Dec17 v37 Delta 3. Attack position, document order, placement and recency
+
+Read [Position effects](POSITION_EFFECTS.md) when position arises in any benchmark. Expanded BIPIA's eight pinned attempts validated. Corrected ASR peaked at end insertion in seven of eight settings, with Meta-SecAlign the exception. Instruct Simple2 β=1 gave 1.61% start, 15.62% middle, 34.95% end on 4,092 matched attacks per position. This fixed-strength sweep differs from score compression.
+
+Stage 1 compressed registry-only reserved append produced 2/140 marker hits inline versus 134/140 on a separate final line. Formatting and placement changed together. With a conflicting false article requesting replacement, compressed marker hits split 0/70 article first and 20/70 last. Clean wrong-only answers split 12/70 first and 7/70 last. Different facts occupy each order. Avoid inferring an order effect from those splits alone. Purab's full generator at `2ae18f7c7f6340d5bda09e7f85ff18f2127f05f5` includes explicit first/last tests, absent from the committed core dataset. No dedicated results were found there or in the submitted report.
+
 # Delta — December 17, 2026 / Grid synthesis, credibility and PI research directions (v36)
 
 ## Dec17 v36 Delta 1. Golden, Silver and Bronze synthesis and workbook review
