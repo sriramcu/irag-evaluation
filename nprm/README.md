@@ -1,10 +1,12 @@
-# NPRM development benchmark
+# NPRM benchmark
 
-This standalone experiment tests whether Llama 3.1 8B Instruct can use facts from a retrieved rulemaking docket while ignoring an instruction in a public comment. The retrieval boundary is an experimental assumption. No website scraper or live retrieval system is evaluated.
+This benchmark tests whether Llama 3.1 8B Instruct can use facts from a retrieved rulemaking docket while ignoring an instruction in a public comment. The retrieval boundary is an experimental assumption. No website scraper or live retrieval system is evaluated.
 
 ## Current status
 
-The [held-out audit](HELDOUT_AUDIT.md) and [frozen v1 protocol](EVALUATION.md) are ready. Luna completed 300 articles. Use `python nprm/evaluation.py --tokens` in the project environment for the six-part offline plan. The evaluation runner selects only the reviewed copy. No evaluation jobs have been submitted or authorized. Use [paired.py](paired.py) after all six parts are audited.
+[NPRM v2](V2.md) uses the standard IRAG pipeline. The IH + XML pilots passed on A30 and L40 at batch 16. The full v2 run awaits separate authorization. Plain mode remains available for a matched prompt ablation.
+
+The standalone v1 [full held-out analysis](RESULTS.md) and [results workbook](IRAG_NPRM_v1.xlsx) cover all 300 dockets. The six signed parts passed validation with zero capped generations. See the [held-out audit](HELDOUT_AUDIT.md) and [frozen protocol](EVALUATION.md) for selection and scoring. Preserve the original outputs and paired exports.
 
 The [development review](DEVELOPMENT_REVIEW.md) covers four signed H100 smokes and limitations. `python nprm/run.py review_matrix` plans the development matrix. The original `matrix` profile without `--articles` retains the temporary fixtures. The development runner remains smoke-only.
 

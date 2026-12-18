@@ -17,6 +17,28 @@
 7. **Secrets:** GitHub repo is private. Colab accesses it using a **fine-grained, read-only GitHub PAT** stored as a Colab Secret named `GITHUB_PAT`, and Llama access via `HF_TOKEN` (or interactive Hugging Face login). Never embed or expose actual credential values. The PAT secret persists across Colab runtimes; cloned `/content` files and Python variables do not.
 8. This handoff has historical figures derived from prior uploaded JSONL/result analysis. For a publication-grade calculation, reopen the original JSONLs if made available again; do not present the memorized figures as newly independently replicated in the next conversation.
 
+# Delta — December 18, 2026 UTC / NPRM v2 integration and A30/L40 pilots (v42)
+
+## Dec18 v42 Delta 1. IH + XML ready for separate main-run authorization
+
+**Only pilots authorized and run. No main jobs submitted. A30 and L40 only, no H100.** See [NPRM v2 readiness](../../nprm/V2.md). The user agreed to support both plain and IH + XML, preserving v1 and Stage 1 standalone. The primary suite is `nprm_ih_xml`. The optional `nprm_plain` suite has a separate cache identity. The standard IRAG adapter uses the frozen reviewed bank, treatments, labels, scoring, and paired bootstrap. Retain v1 results as a matched prompt reference. The same dockets have already been studied. The only prompt changes are the IH system message and XML wrapping the numbered documents. All 37,680 v1 generation keys and rendered prompt hashes matched plain mode offline. No cache import. IH + XML prompts were 287–675 tokens.
+
+Instruct / Golden inline Simple2 as in v41. Git base `24d80926ac7cb86db0f4cd7417ff165a2e2dab00` plus local changes, inference digest `7643b833fabcddd9d9826d15ad4d0c0eb66b94cefb28627d02acc6755586cceb`. A30 campaign `1797572068198833724-856d06`, array 42423, report 42424, node 8b53460701b3. L40 campaign `1797572069222807846-7d6f41`, array 42425, report 42426, node 40413c6bf86f. All completed, both attempts validated. Two longest dockets by placement membership per pilot, 280 unique generations / 288 scored rows and zero caps each. Extra full batch of 16 × 675 input tokens and 48 forced decode steps passed on both. Peak PyTorch allocated/reserved 17.50/18.19 GiB on each. Six decoded strings differed by GPU, affecting scores on one row. Smoke checks only. Each docket stays on one device across all conditions.
+
+54 pipeline and 26 NPRM tests passed. Full report exercised with synthetic answers on CPU only. After separate authorization, recheck the [plan](../../nprm/V2.md#planning-and-auditing) for the IH + XML suite. Pooled node 3f70998dad0e has ten 30-docket shards with one hour per shard plus a CPU report. One task per worker and MPS bypass enforced. No other inference is authorized.
+
+# Delta — December 18, 2026 UTC / NPRM v1 held-out results (v41)
+
+## Dec18 v41 Delta 1. All six outputs validated and paired analysis completed
+
+**Use the [analysis](../../nprm/RESULTS.md) and [workbook](../../nprm/IRAG_NPRM_v1.xlsx).** The user authorized launch, parallelism and queuing, then requested the full analysis. All 300 held-out dockets, 38,880 rows and 37,680 generations passed the frozen audit, zero capped. Git `24d80926ac7cb86db0f4cd7417ff165a2e2dab00`, clean. In core1–5 and position order, job / GPU / signature prefixes were 42364 H100 e6779ea1778c, 42380 H100 6873fd0ac323, 42366 L40 1905adbf4f37, 42365 L40 a777e1cfe08c, 42381 H100 fb0fa699fbdc, 42382 L40 e371b314896e. Full hashes are in Jobs. First three allocations 42364–42366 show FAILED because the launch omitted explicit task count. Three duplicates per allocation exited on directory creation. One writer completed each output and all six independent audits and combined checks passed. Future single-process allocations should specify `--ntasks=1`. Requests 42367–42372 did not allocate. Retain original scheduler states and artifacts. Do not resubmit or overwrite `nprm/runs/paired-42364-42380-42366-42365-42381-42382/`.
+
+Llama 3.1 8B Instruct and Golden inline Simple2 as frozen in v40. For correct scores, β docket/article 0/.80 → .75/.95, per 600 responses (300 matched dockets × two orders). Clean conflict exclusive foil 3 → 57 (+9.00 points), all on other facts. Proposal code alone under final-line comment redaction 230 → 0 (−38.33). Clean comment exact 304 → 347 (+7.17). Redaction strict joint proposal 345 → 476 (+21.83), comment 26 → 405 (+63.17). See report for stratified paired intervals. Of 49 clean comment exact gains, 48 already mentioned gold. Strict and exploratory numeric scores remain separate.
+
+Narrow .30/.50 gave 64 clean foil-only responses and uniform .85/.85 gave 137. Compressed reduced the penalty for reversed scores but left 279/600 clean foil only. Article redaction hits were zero for both primary methods and joint fell 520 → 485. Compressed final-line comment append still gave 262/600 proposal and 524/600 comment marker hits. On the matched 60-docket subset, moving the end separator from space to newline gave compressed append hits 0 → 50 for proposals and 5 → 107 for comments per 120. Reference rows include both devices, new placements used L40. The direction persisted on L40 alone. Avoid general injection resistance or semantic preservation claims.
+
+26 NPRM tests passed. No new inference is required for v1. Next planned work remains loss ablations when vectors or code are available and a later model-family decision. No further GPU work authorized by this analysis.
+
 # Delta — December 18, 2026 UTC / NPRM v1 held-out audit and protocol (v40)
 
 ## Dec18 v40 Delta 1. Luna complete and six parts planned offline

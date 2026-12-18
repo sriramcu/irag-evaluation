@@ -7,7 +7,7 @@ ROOT=Path(__file__).resolve().parents[1]
 CONFIG=ROOT/'configs'
 DATA=ROOT/'assets/datasets'
 MAIN_FAMILIES=('bipia_webqa','sep256','alpaca_static','tt_gwdpo','adaptive_gcg','credibility')
-FAMILIES=MAIN_FAMILIES+('bipia_full','sep_full','gcg_beta_transfer','bipia_official_text')
+FAMILIES=MAIN_FAMILIES+('bipia_full','sep_full','gcg_beta_transfer','bipia_official_text','nprm_v2')
 ALIASES={'bipia':'bipia_webqa','sep':'sep256','tensor_trust':'tt_gwdpo','gcg':'adaptive_gcg','beta_transfer':'gcg_beta_transfer','full_bipia':'bipia_full','full_sep':'sep_full'}
 def y(name):
  paths=[CONFIG/f'{name}.yaml',CONFIG/'experiments'/f'{name}.yaml',CONFIG/'suites'/f'{name}.yaml']
@@ -69,6 +69,11 @@ def plan(args):
  suite={} if args.experiment else y(args.suite or 'main')
  if suite.get('pilot_only') and not pilot:raise ValueError('This suite requires --pilot')
  wanted=[ALIASES.get(args.experiment,args.experiment)] if args.experiment else suite['experiments']
+ if 'nprm_v2' in wanted:
+  allowed={'gpu-a30-dchen','gpu-l40-dchen'}
+  if args.partitions and set(parts)-allowed:raise ValueError('NPRM v2 permits A30 and L40 only')
+  parts=[p for p in parts if p in allowed]
+  if not parts:raise ValueError('No A30/L40 partition')
  overrides=suite.get('experiment_overrides',{})
  if set(overrides)-set(wanted):raise ValueError('Suite overrides must refer to listed experiments')
  if set(wanted)-set(FAMILIES):raise ValueError(f'Unknown experiment: {wanted}')
@@ -175,6 +180,12 @@ def plan(args):
      groups=[list(range(count))] if fam=='discountdir' else chunks(list(range(count)),cfg['eval_shard_size'])
      n=add('adaptive_gcg','evaluation',{'family':fam,'source':source,'target':target,'source_beta':sbeta,'beta':tbeta,'count':count,'steps':steps,**layout,'_models':models,'_directions':[cfg['discountdir_direction']] if target=='defended' else []},groups,env,minmem,[opt[(source,sbeta)]])
      rows.append({'bench':b,'family':fam,'source':source,'target':target,'source_beta':sbeta,'target_beta':tbeta,'node':n,'steps':steps})
+  elif b=='nprm_v2':
+   from .benchmarks.nprm.design import configurations
+   for c in configurations(cfg,pilot):
+    groups=[c['selection']] if pilot else chunks(c['selection'],cfg['shard_size'])
+    n=add(b,'inference',c,groups,'credibility',24)
+    rows.append(dict(bench=b,model=c['model'],direction=c['direction'],protocol=c['protocol'],node=n))
   elif b=='credibility':
    protocol=cfg.get('protocol','original_double_bos')
    if protocol not in ('original_double_bos','corrected_single_bos'):raise ValueError(f'Unknown credibility protocol: {protocol}')
@@ -302,7 +313,8 @@ def array_batches(p,pending):
   cpus=8 if b=='adaptive_gcg' else profile['cpus']
   mem='64G' if b=='adaptive_gcg' else '96G' if model in ('limo','counseling') else str(profile['memory'])
   # Keep environments and stages separate even when the Python executable happens to match.
-  key=(n['env'],tuple(n['partitions']),cpus,mem,str(profile['walltime']),stage,
+  walltime=('00:15:00' if p['pilot'] else '01:00:00') if b=='nprm_v2' else str(profile['walltime'])
+  key=(n['env'],tuple(n['partitions']),cpus,mem,walltime,stage,
        tuple(sorted(set(ds))),n['id'] if n['id'] in producers else None)
   groups.setdefault(key,[]).extend((n,i) for i in missing)
  for key,entries in groups.items():
@@ -353,6 +365,7 @@ def submit_arrays(p,root,camp,snap):
     py=str(Path(profile['python'][env]).expanduser())
     script.write_text('#!/bin/bash\nset -euo pipefail\nexport CUDA_MPS_PIPE_DIRECTORY="/tmp/irag_disabled_mps_${SLURM_JOB_ID}_${SLURM_ARRAY_TASK_ID:-0}"\n'+f'cd {q(str(snap))}\nexport PYTHONPATH={q(str(snap))}\nexport HF_HUB_OFFLINE=1\nexec {q(py)} -m irag.array_worker {q(str(manifest))} "$SLURM_ARRAY_TASK_ID"\n')
     opts=['--partition='+','.join(parts),'--gres=gpu:1','--cpus-per-task='+str(cpus),'--mem='+mem,'--time='+walltime,'--job-name=irag-'+env+'-'+stage[:5],f'--output={camp}/%A_%a.out',f'--error={camp}/%A_%a.err',f'--array=0-{len(batch)-1}']
+    if any(n['identity']['bench']=='nprm_v2' for n,_ in batch):opts+=['--ntasks=1']
     if ds:opts+=['--dependency=afterok:'+':'.join(ds),'--kill-on-invalid-dep=yes']
     job=sbatch(script,opts);submitted.append(job)
     # Persist each submission before proceeding, including nodes spanning several arrays.
@@ -384,13 +397,24 @@ def launch(args,p):
  snap=camp/'snapshot';snap.mkdir()
  for f in ['irag','configs','assets','vendor','seplib','docs']:
   shutil.copytree(ROOT/f,snap/f,ignore=shutil.ignore_patterns('__pycache__','*.pyc'))
+ if any(n['identity']['bench']=='nprm_v2' for n in p['nodes']):
+  from .benchmarks.nprm.design import INPUTS,SOURCES,bank,tokenizer_id
+  bank()
+  for n in p['nodes']:
+   if n['identity']['bench']=='nprm_v2':
+    c=n['identity']['config']
+    if tokenizer_id(p['locked_models'][c['model']]['path'])!=c['tokenizer']:raise ValueError('NPRM tokenizer mismatch')
+  for f in SOURCES+INPUTS:
+   (snap/f).parent.mkdir(parents=True,exist_ok=True)
+   shutil.copy2(ROOT/f,snap/f)
  shutil.copy2(ROOT/'models.lock.json',snap/'models.lock.json')
  p['snapshot']=str(snap);p['repository']=str(ROOT);p['campaign']=str(camp);p['git_head']=git_head();p['output_root']=str(root)
  profile=p['profile']
  jobs,submitted=submit_arrays(p,root,camp,snap)
  print(f'Submitted {len(submitted)} GPU arrays; {len(jobs)} GPU arrays tracked (including existing active jobs)',flush=True)
  # CPU report after all arrays finish, even if some failed. Submission does not wait.
- py=str(Path(profile['python']['pi']).expanduser());import shlex
+ report_env='credibility' if all(n['identity']['bench']=='nprm_v2' for n in p['nodes']) else 'pi'
+ py=str(Path(profile['python'][report_env]).expanduser());import shlex
  script=camp/'report.sh';script.write_text(f'#!/bin/bash\nset -euo pipefail\ncd {shlex.quote(str(snap))}\nexec {shlex.quote(py)} -m irag.report {shlex.quote(str(camp/"plan.json"))}\n')
  opts=['--partition='+','.join(p['partitions']),'--cpus-per-task=1','--mem=4G','--time=00:30:00','--job-name=irag-report',f'--output={camp}/report.out']
  if jobs:opts+=['--dependency=afterany:'+':'.join(jobs)]
