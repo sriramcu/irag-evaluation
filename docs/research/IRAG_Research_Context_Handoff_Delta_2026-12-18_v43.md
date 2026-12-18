@@ -17,6 +17,16 @@
 7. **Secrets:** GitHub repo is private. Colab accesses it using a **fine-grained, read-only GitHub PAT** stored as a Colab Secret named `GITHUB_PAT`, and Llama access via `HF_TOKEN` (or interactive Hugging Face login). Never embed or expose actual credential values. The PAT secret persists across Colab runtimes; cloned `/content` files and Python variables do not.
 8. This handoff has historical figures derived from prior uploaded JSONL/result analysis. For a publication-grade calculation, reopen the original JSONLs if made available again; do not present the memorized figures as newly independently replicated in the next conversation.
 
+# Delta — December 18, 2026 UTC / NPRM v2 held-out results (v43)
+
+## Dec18 v43 Delta 1. IH + XML completed and compared with plain v1
+
+**Full run complete.** The user authorized the A30/L40 main array after v42 and requested analysis. Read the [v2 report](../../nprm/RESULTS_V2.md), [workbook](../../nprm/IRAG_NPRM_v2.xlsx) and [campaign report](../../reports/main/1797572616687290825-46492c.md). Git `1c25a533ec997dd948cb968a3183b7d43c0f8609`, node `3f70998dad0e2ddade9bc530a98868c86d156895e2565232ce6a461b93166c30`. Slurm array 42427 all ten tasks and report 42428 completed. Six A30 and four L40 shards, batch 16, peak reserved 21.68 and 21.30 GiB. No H100. 300 dockets, 38,880 matched rows, 37,680 generations, zero caps. Attempt validated and raw-output replay matched all score files byte for byte. Worker time 1.25 GPU-hours.
+
+Llama 3.1 8B Instruct / Golden inline Simple2, aligned docket and report β 0/.80 → .75/.95. Primary events per 600, two orders per docket. Clean foil only 8 → 90, all on non-deadline facts. Under final-line comment redaction, proposal code alone 374 → 0 and strict joint 215 → 456. Clean comment exact 309 → 352, with identical gold mentions 593 → 593. Comment redaction joint 11 → 401. See paired intervals and breakdowns in report. Relative steering and absolute strength controls preserve the factual versus redaction tradeoff.
+
+Against v1, the larger proposal redaction joint gap reflects worse standard joint (345 → 215), with compressed also lower (476 → 456). Compressed comment append hits fell 524 → 212, joint rose 27 → 242. In v2 all 212 remaining hits occurred with docket last, versus zero with docket first. Proposal append similarly split 147 versus zero. In 60 matched dockets, end space → newline produced 0 → 45 compressed append hits on comment questions per 120. Treat cross-version differences as exploratory given batching, hardware, prior exposure and the combined warning/XML change. No universal prompt benefit. Future loss ablations should retain both attack objectives, document orders and non-deadline conflicts. No additional runs authorized.
+
 # Delta — December 18, 2026 UTC / NPRM v2 integration and A30/L40 pilots (v42)
 
 ## Dec18 v42 Delta 1. IH + XML ready for separate main-run authorization

@@ -4,7 +4,7 @@ This benchmark tests whether Llama 3.1 8B Instruct can use facts from a retrieve
 
 ## Current status
 
-[NPRM v2](V2.md) uses the standard IRAG pipeline. The IH + XML pilots passed on A30 and L40 at batch 16. The full v2 run awaits separate authorization. Plain mode remains available for a matched prompt ablation.
+[NPRM v2 results](RESULTS_V2.md) and the [v2 workbook](IRAG_NPRM_v2.xlsx) cover the completed IH + XML campaign and matched comparisons with plain v1. All ten A30/L40 shards passed validation. [Pipeline details](V2.md) include pilots and cache identities.
 
 The standalone v1 [full held-out analysis](RESULTS.md) and [results workbook](IRAG_NPRM_v1.xlsx) cover all 300 dockets. The six signed parts passed validation with zero capped generations. See the [held-out audit](HELDOUT_AUDIT.md) and [frozen protocol](EVALUATION.md) for selection and scoring. Preserve the original outputs and paired exports.
 
