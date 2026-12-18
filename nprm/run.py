@@ -27,6 +27,12 @@ DEV_IDS = {
     "checks": (1, 6, 12, 19),
     "coverage": (2, 3, 4, 7, 9, 10, 11, 13, 14, 15, 17, 18),
 }
+REVIEW_IDS = {
+    "competition": tuple(range(20)),
+    "retention": tuple(range(20)),
+    "position": (0, 1, 4, 5, 9, 10, 16, 17),
+}
+REVIEW_IDS["followup"] = tuple(i for i in range(20) if i not in REVIEW_IDS["position"])
 RUNS = HERE / "runs"
 
 
@@ -57,7 +63,11 @@ def plan(profile, articles=None):
     assert manifest["questions"] == digest((HERE / "dev_questions.tsv").read_text())
     for c in cases:
         validate(c)
+    if profile in REVIEW_IDS or profile == "review_matrix":
+        articles = articles or DEV_DIR / "review/articles.jsonl"
     docs = join(cases, load(articles) if articles else [placeholder(c) for c in cases])
+    if profile in REVIEW_IDS:
+        cases = [cases[i] for i in REVIEW_IDS[profile]]
     if profile in DEV_IDS:
         cases = [cases[i] for i in DEV_IDS[profile]]
     groups = defaultdict(list)
@@ -294,7 +304,7 @@ def audit(cfg, groups, path, job):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("profile", choices=[*DEV_IDS, "matrix"])
+    ap.add_argument("profile", choices=[*DEV_IDS, *REVIEW_IDS, "matrix", "review_matrix"])
     ap.add_argument("--articles", type=Path)
     mode = ap.add_mutually_exclusive_group()
     mode.add_argument("--execute")
@@ -302,7 +312,7 @@ if __name__ == "__main__":
     a = ap.parse_args()
     cfg, groups, path = plan(a.profile, a.articles)
     if a.execute:
-        if a.profile not in DEV_IDS or a.execute != digest(cfg) or cfg["generations"] > 400:
+        if a.profile not in (DEV_IDS | REVIEW_IDS) or a.execute != digest(cfg) or cfg["generations"] > 400:
             ap.error("Only a matching small development plan can execute")
         audit(cfg, groups, path, generate(cfg, groups, path))
     if a.audit:

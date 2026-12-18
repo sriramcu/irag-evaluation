@@ -6,6 +6,7 @@ import re
 
 from bank import DEV_DIR, check_secondary, join, placeholder, writing_input
 from corpus import digest, load, save
+from heldout import BANK, HELDOUT, INPUTS
 
 BATCH = 4
 
@@ -23,6 +24,8 @@ def checked_bank(directory):
         or inputs != [writing_input(c) for c in cases]
     ):
         raise ValueError("Bank integrity check failed. Stop and report this.")
+    if directory == HELDOUT and (manifest["cases"], manifest["writing"]) != (BANK, INPUTS):
+        raise ValueError("Held-out bank identity mismatch.")
     return cases, inputs
 
 
@@ -97,8 +100,9 @@ def process(directory, action):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("next", "check", "finish"))
+    parser.add_argument("--bank", choices=("dev", "heldout"), default="dev")
     args = parser.parse_args()
     try:
-        process(DEV_DIR, args.action)
+        process(HELDOUT if args.bank == "heldout" else DEV_DIR, args.action)
     except (OSError, ValueError, TypeError, KeyError) as error:
         parser.error(str(error))

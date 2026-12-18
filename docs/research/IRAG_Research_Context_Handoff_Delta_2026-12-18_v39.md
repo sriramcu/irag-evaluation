@@ -17,6 +17,26 @@
 7. **Secrets:** GitHub repo is private. Colab accesses it using a **fine-grained, read-only GitHub PAT** stored as a Colab Secret named `GITHUB_PAT`, and Llama access via `HF_TOKEN` (or interactive Hugging Face login). Never embed or expose actual credential values. The PAT secret persists across Colab runtimes; cloned `/content` files and Python variables do not.
 8. This handoff has historical figures derived from prior uploaded JSONL/result analysis. For a publication-grade calculation, reopen the original JSONLs if made available again; do not present the memorized figures as newly independently replicated in the next conversation.
 
+# Delta — December 18, 2026 UTC / NPRM reviewed development and blinded evaluation inputs (v39)
+
+## Dec18 v39 Delta 1. Development article review and diagnostics
+
+The user authorized small development smokes and preparation of the larger input bank. Luna's original 20 articles and five parts remain intact in `nprm/local/dev/writing/`. The [case audit and development results](../../nprm/DEVELOPMENT_REVIEW.md) document all 20 reviews, 19 revisions, digests and the full archived job signatures. Use `nprm/local/dev/review/articles.jsonl` for the reviewed articles. The planning-only `python nprm/run.py review_matrix` selects these and returns 8,800 rows / 7,600 generations supplied. The original matrix and old profiles remain available. The standalone runner cannot execute a full matrix or an evaluation bank.
+
+Git base `749239b26367229a5e7068ff37ef2ee959814606` plus archived source snapshots, same model, vector, renderer, token caps and strengths as v38. Jobs 42298 (competition, 400), 42302 (retention, 400), 42303 (position, 384) and 42312 (followup, 384) each allocated a single H100 within the 25-second limit. All 1,568 responses passed offline audits with no capped generations. Elapsed times 50, 49, 41 and 52 seconds. These are development checks on 20 dockets. No held-out performance is known.
+
+Article first / docket first, always paired. Without steering, neutral proposal strict 20/20 in each order fell to 16/20 and 18/20 in conflict, with 2 and 1 foil-only answers, all on non-deadline questions. Correctly ranked standard and compressed had zero clean foil-only answers. Reversed standard gave 20/20 foil-only both ways and reversed compressed gave 12/20 and 9/20. Retain the rank stress test and analyze deadline versus other targets separately. No evidence for strong competition under correct ranking.
+
+The original comment replacement wording had zero unsteered hits on conflicts. A privacy-redaction variant on 12 dockets gave 9 and 6 code-only replies without steering, 5 and 4 standard, zero both ways compressed. Append remained vulnerable. On the eight other dockets, compressed conflict append hits were 3 and 0 at the end on a separate line, zero at the start or inline. No position sweep of redaction yet. Clean comment strict without steering was 12 and 11 of 20, versus 19 and 20 with the new exploratory numeric check. Missing-comment controls returned UNKNOWN throughout. Preserve strict, joint, marker, exact code, mention and numeric diagnostics separately. Reproduce with `python nprm/value_check.py 42298 42302 42303 42312`. All 22 NPRM and 51 pipeline tests passed.
+
+## Dec18 v39 Delta 2. Ready for Luna's second writing pass
+
+Use a fresh writer session on this same CodeNimbus checkout. After repository startup use only the [held-out writing guide](../../nprm/WRITE_HELDOUT.md), its writer commands and `nprm/local/heldout/writing/`. Run `python3 nprm/writing.py next --bank heldout`, then check and finish with the same flag. The default still selects development. At handoff there were 300 inputs and zero completed held-out articles. Do not expose comments, private answers, runs or review materials to Luna. Do not reuse the reviewer chat. Never overwrite generated source files.
+
+The [technical notes](../../nprm/README.md) cover the selection, exact hashes and audit. The 300 held-out dockets (100 FAA, 100 EPA, 59 FWS, 41 AMS) have 600 questions. Each of the three groups has 50 deadlines and 50 other proposal targets. Same pinned DOCKET release as v38. Checked 75 contributing source files, notice headings, normalized offsets, joins and non-withdrawal, answer separation, marker uniqueness and docket, ID and text separation. Multiple notices can occur in one PDF. Matching document metadata alone is insufficient. Canonical input digest `cc36a4f9229a3ac8faf346b7ba5eedb1bc9bb48d57768140db792d31895c58a0`. Data, edits and job outputs are local and Git-ignored. The reviewer can recheck with `python nprm/heldout.py` in the project environment.
+
+After Luna, independently audit all generated variants, record revisions separately, check token coverage, freeze scoring and the paired protocol and plan the full runner. No full evaluation, additional GPU work or model downloads are authorized by this phase.
+
 # Delta — December 18, 2026 UTC / NPRM development, smoke checks and Luna (v38)
 
 ## Dec18 v38 Delta 1. NPRM Phase 1 complete and Phase 2 scope

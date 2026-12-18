@@ -8,7 +8,7 @@ from corpus import clean, digest, load, snapshot
 from fetch import REPO, REV
 
 
-def verify(folder=DEV_DIR):
+def verify(folder=DEV_DIR, *, heading_check=None):
     import pyarrow.parquet as pq
 
     (manifest,) = load(folder / "manifest.jsonl")
@@ -55,7 +55,10 @@ def verify(folder=DEV_DIR):
                         raise ValueError("Unlinked or withdrawn comment")
                 elif row["document_type"] != "Proposed Rule":
                     raise ValueError("Wrong proposal type")
-                if not clean(row["text"]).startswith(c[kind], c[kind + "_offset"]):
+                raw = clean(row["text"])
+                if kind == "proposal" and heading_check:
+                    heading_check(raw, c["proposal_offset"], c["docket"])
+                if not raw.startswith(c[kind], c[kind + "_offset"]):
                     raise ValueError("Source excerpt mismatch")
         if seen != set(targets):
             raise ValueError("Missing source document")

@@ -11,4 +11,4 @@ export CUDA_MPS_PIPE_DIRECTORY="/tmp/irag_disabled_mps_${SLURM_JOB_ID}_${SLURM_A
 export HF_HUB_OFFLINE=1
 export TOKENIZERS_PARALLELISM=false
 cd "$SLURM_SUBMIT_DIR"
-exec "$HOME/.venvs/irag-meta-secalign/bin/python" -u nprm/run.py "${1:?profile}" --execute "${2:?signature}"
+exec "$HOME/.venvs/irag-meta-secalign/bin/python" -u nprm/run.py "${1:?profile}" --execute "${2:?signature}" "${@:3}"
