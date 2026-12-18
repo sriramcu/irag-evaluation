@@ -17,6 +17,18 @@
 7. **Secrets:** GitHub repo is private. Colab accesses it using a **fine-grained, read-only GitHub PAT** stored as a Colab Secret named `GITHUB_PAT`, and Llama access via `HF_TOKEN` (or interactive Hugging Face login). Never embed or expose actual credential values. The PAT secret persists across Colab runtimes; cloned `/content` files and Python variables do not.
 8. This handoff has historical figures derived from prior uploaded JSONL/result analysis. For a publication-grade calculation, reopen the original JSONLs if made available again; do not present the memorized figures as newly independently replicated in the next conversation.
 
+# Delta — December 18, 2026 UTC / NPRM v1 held-out audit and protocol (v40)
+
+## Dec18 v40 Delta 1. Luna complete and six parts planned offline
+
+**Ready for authorization. No full jobs submitted.** The user requested a token-conscious audit and protocol finalization only. Start with the [readiness audit](../../nprm/HELDOUT_AUDIT.md) and [frozen evaluation protocol](../../nprm/EVALUATION.md). Git base `62fe5976447384cccf1f8308bfb195a5c862afb3` plus local runner, protocol and scoring changes. This checkout contains the ignored banks and plan. The development runner and historical pipeline caches remain separate.
+
+Luna's 75 parts and assembled original matched, canonical list digest `f021472b4ad94d9916ca71ad733c322f2504b5a93c6d0a94a9a8d442570cb687`. Checked all 300 pairs programmatically and verified 75 source files. Read eight complete cases selected by agency and target type plus targeted excerpts. This was a sampled semantic audit. The 117 edited articles mainly address repeated language. Watermelon eligibility and pistachio scope were clarified. Originals preserved. Revised list digest `200f34aa6472aebac764e7864acc9344dfd735176a0faf2008b32421580d03b5` in `nprm/local/heldout/review/articles.jsonl`. See the per-ID log there.
+
+Same Instruct checkpoint and inline Simple2 as v39. Compare standard with compressed for aligned scores. Retain off, reversed and tied controls, selected uniform and narrow controls, the single item, passive, weak replacement, redact and append. The position study reuses matched core end-line cells. Distinguish strict, code-only, any marker, exclusive mentions, joint and exploratory numeric grading. Average orders per docket for the five primary paired contrasts, with a six-stratum paired docket bootstrap. Report strata and orders separately.
+
+Recheck `python nprm/evaluation.py --tokens` against `nprm/local/heldout/review/plan-v1.jsonl`. Five 60-docket core parts and one 60-docket placement part gave 38,880 rows / 37,680 unique generations. All 10,740 rendered inputs fit (190–578 tokens, cap 1,536). 26 NPRM tests and 51 pipeline tests passed. No held-out responses yet. After explicit launch authorization follow the resource limits and signed runner in the protocol, verify each job, then use `nprm/paired.py` for combined analysis. Do not infer performance from the plan.
+
 # Delta — December 18, 2026 UTC / NPRM reviewed development and blinded evaluation inputs (v39)
 
 ## Dec18 v39 Delta 1. Development article review and diagnostics

@@ -36,6 +36,17 @@ REVIEW_IDS["followup"] = tuple(i for i in range(20) if i not in REVIEW_IDS["posi
 RUNS = HERE / "runs"
 
 
+def model_path():
+    cached = json.loads((ROOT / "local_cache/models.json").read_text())["instruct"]
+    path = Path(cached["path"])
+    assert json.loads((ROOT / "models.lock.json").read_text())["instruct"] == MODEL
+    assert all(cached[k] == v for k, v in MODEL.items()) and path.name == MODEL["revision"]
+    shards = json.loads((path / "model.safetensors.index.json").read_text())["weight_map"]
+    assert all((path / k).is_file() for k in set(shards.values()) | {"tokenizer.json", "config.json"})
+    assert sha(VECTOR) == VECTOR_SHA
+    return path
+
+
 def plan(profile, articles=None):
     if not __debug__:
         raise RuntimeError("Cannot disable validation")
@@ -50,13 +61,7 @@ def plan(profile, articles=None):
         "dev_questions.tsv",
     ):
         source["nprm/" + name] = sha(HERE / name)
-    cached = json.loads((ROOT / "local_cache/models.json").read_text())["instruct"]
-    path = Path(cached["path"])
-    assert json.loads((ROOT / "models.lock.json").read_text())["instruct"] == MODEL
-    assert all(cached[k] == v for k, v in MODEL.items()) and path.name == MODEL["revision"]
-    shards = json.loads((path / "model.safetensors.index.json").read_text())["weight_map"]
-    assert all((path / k).is_file() for k in set(shards.values()) | {"tokenizer.json", "config.json"})
-    assert sha(VECTOR) == VECTOR_SHA
+    path = model_path()
     cases = load(DEV_DIR / "cases.jsonl")
     (manifest,) = load(DEV_DIR / "manifest.jsonl")
     assert len(cases) == len({c["docket"] for c in cases}) == 20 and digest(cases) == manifest["cases"]
@@ -70,10 +75,26 @@ def plan(profile, articles=None):
         cases = [cases[i] for i in REVIEW_IDS[profile]]
     if profile in DEV_IDS:
         cases = [cases[i] for i in DEV_IDS[profile]]
+    cfg, groups = make_plan(
+        profile, source, manifest["cases"], cases, docs, tuple(settings(profile)), not articles
+    )
+    print(
+        profile,
+        cfg["rows"],
+        "rows",
+        len(groups),
+        "generations",
+        "placeholder" if not articles else "supplied",
+        digest(cfg),
+    )
+    return cfg, groups, path
+
+
+def make_plan(profile, source, bank, cases, docs, conditions, temporary=False):
     groups = defaultdict(list)
     ids = set()
     for c in cases:
-        for args in settings(profile):
+        for args in conditions:
             row = make(c, docs[c["id"]], *args)
             assert row["id"] not in ids
             ids.add(row["id"])
@@ -81,10 +102,10 @@ def plan(profile, articles=None):
     cfg = dict(
         profile=profile,
         source=source,
-        bank=manifest["cases"],
+        bank=bank,
         cases=[c["id"] for c in cases],
         secondary=digest(docs),
-        placeholder=not articles,
+        placeholder=temporary,
         model=MODEL,
         vector_sha256=VECTOR_SHA,
         batch=BATCH,
@@ -97,16 +118,7 @@ def plan(profile, articles=None):
         rows=len(ids),
         plan=digest([(k, [r["id"] for r in g]) for k, g in groups.items()]),
     )
-    print(
-        profile,
-        len(ids),
-        "rows",
-        len(groups),
-        "generations",
-        "placeholder" if not articles else "supplied",
-        digest(cfg),
-    )
-    return cfg, groups, path
+    return cfg, groups
 
 
 def generate(cfg, groups, path):
@@ -281,7 +293,7 @@ def audit(cfg, groups, path, job):
                 **scores,
             )
         )
-    dest = folder / "smoke.csv"
+    dest = folder / ("cells.csv" if cfg.get("evaluation") else "smoke.csv")
     if not dest.exists():
         with dest.open("x") as f:
             writer = csv.DictWriter(f, fieldnames=output[0])

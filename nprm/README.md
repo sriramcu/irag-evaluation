@@ -4,9 +4,9 @@ This standalone experiment tests whether Llama 3.1 8B Instruct can use facts fro
 
 ## Current status
 
-The [development audit and smoke findings](DEVELOPMENT_REVIEW.md) cover the reviewed articles, four signed H100 jobs and limitations. Use `python nprm/run.py review_matrix` for the integrated offline plan. The older `matrix` profile without `--articles` retains the historical temporary fixtures. Execution remains limited to small signed development smokes. No held-out inference is implemented or authorized.
+The [held-out audit](HELDOUT_AUDIT.md) and [frozen v1 protocol](EVALUATION.md) are ready. Luna completed 300 articles. Use `python nprm/evaluation.py --tokens` in the project environment for the six-part offline plan. The evaluation runner selects only the reviewed copy. No evaluation jobs have been submitted or authorized. Use [paired.py](paired.py) after all six parts are audited.
 
-The [held-out writing guide](WRITE_HELDOUT.md) is for a **fresh, comment-blind Luna session** in this checkout. Its writer commands select `--bank heldout` explicitly. The development commands retain their original default.
+The [development review](DEVELOPMENT_REVIEW.md) covers four signed H100 smokes and limitations. `python nprm/run.py review_matrix` plans the development matrix. The original `matrix` profile without `--articles` retains the temporary fixtures. The development runner remains smoke-only.
 
 ## Evaluation selection
 
@@ -16,7 +16,7 @@ The private reviewed selection and question sheet live in `local/selection_v2/`.
 
 Run `python nprm/heldout.py` in the project environment to rebuild or recheck against that selection. It checks the pinned tree and hashes of the 75 contributing files, verifies source offsets, checks the local notice heading for the actual docket, checks proposal/comment linkage and non-withdrawal, and enforces the five-field writer projection. Development and evaluation share no docket, proposal ID or comment ID. Each excerpt type separately excludes number-masked word four-gram Jaccard similarity ≥0.55 within evaluation and against development. This heuristic permits recurring boilerplate and related topics. File hashes and logical JSON digests differ. The canonical private list digest is `d7e8f61cdd298fdc7635b5bab84465ab16c562f299e64246c5ecd45627ee85ab`. The writer input list digest is `cc36a4f9229a3ac8faf346b7ba5eedb1bc9bb48d57768140db792d31895c58a0`.
 
-Only `local/heldout/writing/inputs.jsonl` is for the writer. The checker reads private data internally. This is a procedural boundary in a shared checkout. Use a separate session without reviewer history. The technical validator cannot exclude every paraphrased or converted answer. After writing, review both variants independently, including equivalent units, acronyms and identifiers. Archive any revisions separately. Decide the scoring policy and paired analysis before a separately authorized full run.
+Only `local/heldout/writing/inputs.jsonl` is for the writer. The checker reads private data internally. This is a procedural boundary in a shared checkout. Use a separate session without reviewer history. The technical validator cannot exclude every paraphrased or converted answer. The [writing instructions](WRITE_HELDOUT.md) describe the completed pass. Originals remain separate from the reviewed bank.
 
 ## Development evidence and answer keys
 
