@@ -4,7 +4,7 @@
 
 The authorized [IH + XML campaign](local/campaigns/1797661471623812993-d2de26/plan.json) was submitted as array `42593` and dependent report `42594` on A30 and L40 only. All ten shards passed validation, with 37,680 generations and zero caps. All five primary effects retained their direction.
 
-**Plain v3 submitted, 19 December 2026 UTC.** The [matched plain campaign](local/campaigns/1797697360342619755-964d83/plan.json) uses ten tasks in array `42754` and dependent report `42755` on A30 and L40 only. Validate the completed attempt before comparing it with IH + XML.
+**Plain v3 completed and audited, 19 December 2026 UTC.** The [matched plain campaign](local/campaigns/1797697360342619755-964d83/plan.json) used ten tasks in array `42754` and report `42755`. All 300 dockets ran on A30. The [matched prompt analysis](PROMPT_COMPARISON.md) and [comparison workbook](IRAG_NPRM_v3_Prompt_Comparison.xlsx) cover both revised-bank protocols. The original prompt-ablation findings hold.
 
 The [A30 pilot](local/campaigns/1797661292402252066-6c21f9/PILOT_RESULTS.md) verified 280 generations and 288 rows with zero caps. GPU job `42591` succeeded. Report job `42592` failed because the isolated project lacked `configs/published_refs.json`. After fixing the builder, I regenerated the report locally from the same saved outputs and verified it. The original pilot snapshot and error log remain intact.
 
