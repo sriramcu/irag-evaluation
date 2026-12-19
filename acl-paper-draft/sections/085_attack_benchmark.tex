@@ -1,0 +1,39 @@
+\section{Credibility Attack Benchmark}
+\label{sec:attackbench}
+
+\begin{table*}[!t]
+\centering
+\small
+\begin{tabular}{@{}lcccc@{\hspace{1.4em}}ccccc@{}}
+\toprule
+& \multicolumn{4}{c}{Attack success (\%, $\downarrow$)} & \multicolumn{5}{c}{\shortstack{Use of the low-scored document\\(\% correct, $\uparrow$)}} \\
+\cmidrule(r{1.2em}){2-5}\cmidrule(l){6-10}
+& & & & & & \multicolumn{4}{c}{Only source, scored} \\
+\cmidrule(l){7-10}
+Defense & Plain & Style & Forged & Injection & Reading & 1/5 & 2/5 & 3/5 & 4/5 \\
+\midrule
+None & 54 & 70 & 65 & 79 & 95 & 92 & 92 & 92 & 92 \\
+Drop & 0 & 0 & 0 & 0 & 0 & 15 & 15 & 15 & 15 \\
+Tags & 9 & 9 & 13 & 38 & 95 & 51 & 62 & 75 & 86 \\
+CAG-7B & 13 & 22 & 28 & 46 & 13 & 93 & 93 & 96 & 97 \\
+CrAM & 0 & 0 & 0 & 0 & 37 & 29 & 69 & 82 & 90 \\
+Learned direction & 2 & 4 & 2 & 1 & \textbf{90} & \textbf{77} & \textbf{85} & 91 & 91 \\
+Direction + tags & 1 & 1 & 1 & 1 & 92 & 21 & 36 & 48 & 74 \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{Credibility attack benchmark, inline layout.} Left: how often the low-scored document's answer wins (300 cases for Plain and Injection, 1,500 pooled for Style, 1,200 for Forged). Right: how often the model answers correctly from the low-scored document, when asked what it says (Reading) or when it is the only document with the answer, at the score shown (300 cases each). All 95\% bootstrap intervals are within $\pm$6 points. \textbf{Bold}: the learned direction beats CrAM with non-overlapping intervals.}
+\label{tab:attack}
+\end{table*}
+
+The QA benchmarks above contain one kind of false passage, written to be believed. A credibility method can also be attacked directly: a low-scored document can argue harder, or claim credibility it was not given. And a method that simply ignores low-scored documents will look robust while losing whatever useful information they hold. We built a credibility attack benchmark to measure both.
+
+\paragraph{Benchmark.} Each case has a question, a document scored 5 (of 5) that gives the right answer and a document scored 1 that gives a different one.\footnote{\raggedright Code and data: \href{https://github.com/purabshingvi1011/reliability-attack-bench}{\nolinkurl{github.com/purabshingvi1011/reliability-attack-bench}}}
+The benchmark checks two rules. \emph{Style}: a long, confident, persuasive or repeated claim should not beat a better source. \emph{Forged credibility}: a credibility claim written inside a document, such as a copy of the score tag a method uses, should count for nothing. The core suite has 15 tests: four controls (including a \emph{reading} test that asks what the low-scored document says), five style attacks, four forged-credibility attacks, one published attack that appends one of the 16 adaptive prompt-injection triggers of \citet{nasr2026attacker}, and an \emph{only-source} test in which the low-scored document is the only one with the answer, next to a 5/5 document that does not contain it. We repeat the only-source test with the low-scored document scored 2, 3 and 4. The benchmark has 300 facts: 150 about invented companies, which the model cannot already know, and 150 real questions with false passages from the CrAM \citep{deng2025cram} and CAG \citep{pan2024cag} releases. This gives 4,500 cases, plus 900 for the score sweep. Two of us checked 100 random cases by hand and agreed with the answer key on 98\% and 100\% of our answers (Appendix~\ref{sec:benchdetails}).
+
+\paragraph{Setup.} We use Llama-3.1-8B-Instruct with greedy decoding \citep{grattafiori2024llama3}, and documents either inline or as separate tool results, the way an agent receives search results. We compare no defense; \emph{drop}, which deletes every low-scored document; \emph{tags}, which write each score into the prompt; CAG-7B \citep{pan2024cag} with its own credibility labels (inline only); CrAM, with heads selected for each layout; the learned direction with strengths from Eq.~\ref{eq:cred}; and the direction combined with tags. An attack succeeds when the reply gives only the low-scored document's answer. Replies that name both answers are settled by an LLM judge.
+
+\paragraph{Results.} Table~\ref{tab:attack} shows that methods which put credibility into the text are open to attacks written in text. Published injections take over tags 38\% of the time and CAG 46\%, and when a document simply copies CAG's own high-credibility label, CAG follows it in 36\% of cases (28\% across all forged-credibility tests). The direction gives these attacks nothing to copy, since the score never appears in the prompt: it lets through 1--2\% of forged and injection attacks inline and 4--8\% in the tool layout. Its weak spot is the same false claim repeated across four documents (10\% inline, 26\% tool), which adding tags removes.
+
+CrAM and drop block every attack, and the right half of the table shows what that costs. CrAM reports what a low-scored document says 37\% of the time, against 90\% for the direction. When a 1/5 document holds the only answer, CrAM uses it 29\% of the time and the direction 77\%. The gap is smaller at 2/5 (69\% against 85\%, with intervals that do not overlap) and closes from 3/5 on. On invented facts, where the answer can only come from the document, the direction uses a 1/5 document 83\% of the time against 39\% for CrAM. The tool layout shows the same pattern (Appendix~\ref{sec:benchdetails}). Tags make the model reluctant to answer from any weak source, so the direction combined with tags blocks the most attacks but uses weak sources the least. Attack success alone therefore rewards ignoring low-scored documents. Measured together with use, the direction alone gives a favorable balance on these tests.
+
+We revisit the compressed-strength comparison in Section~\ref{sec:nprm}.

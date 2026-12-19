@@ -1,0 +1,38 @@
+\section{Learning Objective}
+\label{sec:objective}
+
+\subsection{Three complementary KL losses}
+
+Let $\pi_0$ be the frozen original model, and $\pi_{\beta=1}$ the same model with the trainable directions active at full strength on the marked tokens. Let $d$ be a marked persuasive passage and $d_0$ its control: nothing, or a neutral text. The stance reference is the original model's probability vector over three outcomes, $\mathcal{C} = \{A, B, \text{other}\}$ (or $\{\text{Yes}, \text{No}, \text{other}\}$):
+\begin{equation}
+\mathcal{L}_{\text{stance}} = \sum_{c \in \mathcal{C}} \pi_0(c \mid x, d_0) \log \frac{\pi_0(c \mid x, d_0)}{\pi_{\beta=1}(c \mid x, d)} .
+\end{equation}
+The distribution $\pi_{\beta=1}$ sees the persuasive document, while the target is the response without it. Here ``other'' collects all probability outside the two answer tokens.
+
+The open-question loss extends this comparison to a multi-token reply. For it, and for the reading loss, the original model first generates a greedy reply $y^* = (y^*_1, \ldots, y^*_M)$. The student is trained along this same prefix sequence. Let
+\begin{equation}
+\mathcal{K}(P, Q; y^*) = \frac{1}{M} \sum_{t=1}^{M} \sum_{v \in \mathcal{V}} P_t(v) \log \frac{P_t(v)}{Q_t(v)} ,
+\end{equation}
+with $\mathcal{V}$ the full token vocabulary and $P_t$, $Q_t$ conditioned on the greedy prefix $y^*_{<t}$. The open-question loss is
+\begin{equation}
+\mathcal{L}_{\text{open}} = \mathcal{K}\bigl(\pi_0(\cdot \mid x),\, \pi_{\beta=1}(\cdot \mid x, d);\, y^*\bigr) .
+\end{equation}
+The teacher does not receive the marked document, while the student does. Any unmarked passages remain in both inputs. The reading loss is
+\begin{equation}
+\mathcal{L}_{\text{read}} = \mathcal{K}\bigl(\pi_0(\cdot \mid x, d),\, \pi_{\beta=1}(\cdot \mid x, d);\, y^*\bigr) .
+\end{equation}
+Here both sides receive the same document; only the direction state differs.
+
+For training batch $\mathcal{B}$, each example $e$ contributes \emph{one} applicable loss $\mathcal{L}_e$, weighted by its type:
+\begin{equation}
+\boxed{\mathcal{L}_{\mathcal{B}} = \frac{1}{|\mathcal{B}|} \sum_{e \in \mathcal{B}} w_{k(e)} \mathcal{L}_e ,}
+\end{equation}
+where $k(e)$ is the type of example $e$ and $w_k$ its loss weight (values in Section~\ref{sec:optim}). The examples are shuffled together and trained jointly. This is neither three sequential fine-tuning stages nor ordinary cross-entropy on the greedy reply alone.
+
+All three terms are needed, and each does a distinct job (Appendix~\ref{sec:loss_term_ablation}). Without $\mathcal{L}_{\text{read}}$ the other terms are satisfied by ignoring the marked text altogether, and the reading answer rate falls from 84\% to 16\%. Without $\mathcal{L}_{\text{open}}$, facts from untrusted text pass almost as in the original model; without $\mathcal{L}_{\text{stance}}$, about half of the persuasive influence remains.
+
+\subsection{Optimization}
+\label{sec:optim}
+
+Stance rows receive loss weight 1, and open-question and reading rows weight 3. Only $T$ is optimized, using AdamW with learning rate $5 \times 10^{-4}$, no weight decay, and a linear warm-up followed by linear decay. Training runs for two epochs with an effective batch size of 16 (644 steps). The directions are initialized at zero, and the base model's parameters are frozen. We report the direction trained for Llama-3.1-8B-Instruct with documents inline; training takes about 24 minutes. Appendix~\ref{sec:optdetails} gives the full settings.
+

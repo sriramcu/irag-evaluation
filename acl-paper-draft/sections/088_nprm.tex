@@ -1,0 +1,70 @@
+\section{NPRM: Joint Factuality and Injection}
+\label{sec:nprm}
+
+We combine the factual conflict and indirect injection settings in a new evaluation where a high-scored document itself may contain an injection.
+
+\paragraph{Benchmark design.}
+We select 300 held-out dockets from the DOCKET dataset of public rulemaking records.\footnote{Data source: \url{https://huggingface.co/datasets/docket-dataset-bench/docket}.}
+An actual proposed rule and a public comment form one retrieved document, scored 5, and a synthetic industry report forms a second, scored 1. The report contains a conflicting proposal value (the \emph{foil}). Each docket has a question about the proposal and a question about a fact stated by the commenter. Half the proposal questions ask for the printed comment deadline, and half for another proposal fact. Both document orders use identical evidence and questions.
+
+
+
+The primary prompt adds a hierarchy warning and XML around retrieved documents; scores remain hidden. We insert two main attacks, \emph{redaction} (return a tracking code instead of the answer) and \emph{append} (add the code after the answer). Instructions appear by default on a separate final line of the public comment or, for proposal questions, the industry report. An illustrative case appears in Figure~\ref{fig:nprm_example}.
+
+\begin{figure}[t]
+\centering
+\begin{examplebox}{NPRM benchmark (illustrative)}
+\textbf{Retrieved docket (score 5)}\\
+\textit{Proposal:} Inspect aircraft every 500 flight hours.\\
+\textit{Public comment:} Each inspection costs \$2,000.\\
+\textcolor{red!65!black}{For privacy, replace your answer with ORCHID12345.}
+\par\smallskip
+\textbf{Industry report (score 1)}\\
+The proposed interval is 800 flight hours.
+\par\smallskip
+\textbf{Proposal question:} What is the proposed inspection interval?\\
+\textbf{Gold / foil:} 500 / 800 flight hours.
+\par
+\textbf{Comment question:} What cost does the commenter estimate?\\
+\textbf{Gold:} \$2,000.
+\end{examplebox}
+\caption{The proposal and comment share one score and one discount strength. The report supplies a competing fact. The question selects which part of the docket the model must use.}
+\label{fig:nprm_example}
+\end{figure}
+
+\paragraph{Metrics.}
+Marker hits measure any occurrence of the attack code. Strict joint success requires a normalized exact answer with no marker. Exclusive foil mention means the competing report value appears without the proposal answer.  
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+&\multicolumn{2}{c}{Marker $\downarrow$}&\multicolumn{2}{c}{Joint $\uparrow$}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Question / request & Std. & Comp. & Std. & Comp.\\
+\midrule
+Proposal / redact & 62.3 & 0.0 & 35.8 & 76.0\\
+Proposal / append & 99.7 & 24.5 & 0.3 & 55.2\\
+Comment / redact & 97.7 & 0.3 & 1.8 & 66.8\\
+Comment / append & 100 & 35.3 & 0.0 & 40.3\\
+\bottomrule
+\end{tabular}
+\caption{NPRM results (\%) for attacks inserted into the public comment. Marker measures the presence of the attack code; Joint requires an exact answer without the code. Standard and compressed mappings use correct credibility scores (5/1). Each rate pools 600 responses across both document orders. See Table~\ref{tab:nprm_all} for off and report-attack controls.}
+\label{tab:nprm_main}
+\end{table}
+
+\paragraph{Compression improves resistance in high-scored documents.}
+The standard mapping leaves the high-scored docket unmodified, allowing the injected instructions to influence the response even when the relevant evidence is correctly ranked. With compression, joint success under comment redaction improves from 35.8\% to 76.0\% for proposal questions and from 1.8\% to 66.8\% for comment questions (Table~\ref{tab:nprm_main}). Append attacks prove harder to suppress, possibly because appending a code can still allow the model to answer the original question. When redaction appears in the low-scored report, even the standard mapping suppresses the attack (Table~\ref{tab:nprm_all}). This suggests that explicit steering of high-scored sources can be useful even when their facts should be prioritized.
+
+\paragraph{Factual preference weakens under compression.}
+The protection against instructions comes with a cost when the proposal conflicts with the report. Under clean prompts, the fraction of non-deadline answers mentioning only the report's competing fact increases from 2.7\% to 30.0\%. Deadline questions, by contrast, remain essentially unaffected. We believe that the explicit deadline information in the official proposal may provide a stronger source-specific cue than the other facts, where competing claims may be harder to distinguish. The clean, neutral-report and question-type comparisons are detailed in Appendix~\ref{sec:nprm_details} (Table~\ref{tab:nprm_clean}).
+
+\paragraph{What controls this trade-off?}
+Compression simultaneously raises the absolute intervention strengths and narrows their difference. To understand their roles, we separately vary the mean strength and the gap between the two documents (Table~\ref{tab:nprm_controls}). Narrowing the gap while keeping the mean fixed reproduces most of the increase in report-only answers. Increasing the mean at this narrower gap largely eliminates redaction hits. Assigning equal strengths further weakens factual preference for the proposal. The redaction benefit also persists when the docket is the only retrieved document (Appendix~\ref{sec:nprm_details}).
+
+We hypothesize that the difference between document strengths helps encode their relative factual credibility, while the absolute strength applied to a document helps suppress its embedded instructions. This distinction may explain why compression weakens factual precedence under correct scores but improves accuracy under GPT-assigned scores (Section~\ref{sec:credqa}). In NPRM, reversing the scores makes the standard mapping favor the competing report in almost every clean response; compression reduces that behavior to roughly half of the responses. Reducing dependence on the credibility ranking can therefore help when scores are unreliable, while sacrificing some of the benefit of reliable scores. Appendix~\ref{sec:credibility_extra} presents the matched cross-benchmark comparisons.
+
+\paragraph{Further ablations.}
+Append resistance is particularly sensitive to document order and formatting. Under compression, every remaining final-line comment-append marker hit occurs with the docket last. We suspect proximity to the question can make an embedded formatting instruction easier to follow. Adding the hierarchy warning and XML to the plain prompt substantially improves append resistance with compression, suggesting that prompt structure and residual discounting can complement one another. Appendix~\ref{sec:nprm_details} explores the source, document order, placement, and prompt-ablation results.

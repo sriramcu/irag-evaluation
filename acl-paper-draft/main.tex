@@ -1,0 +1,87 @@
+\documentclass[11pt]{article}
+
+% "preprint" gives a non-anonymous version with page numbers.
+% Change to "review" for an anonymized submission or "final" for camera-ready.
+\usepackage[preprint]{acl}
+
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{inconsolata}
+\usepackage{graphicx}
+
+\usepackage{amsmath,amssymb,bm}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage{tcolorbox}
+
+\definecolor{boxframe}{RGB}{122,153,178}
+\definecolor{boxback}{RGB}{243,247,250}
+\definecolor{nqcol}{RGB}{47,84,122}
+\definecolor{tqcol}{RGB}{107,168,156}
+
+\newtcolorbox{examplebox}[1]{%
+  colback=boxback, colframe=boxframe, coltitle=white,
+  title={#1}, fonttitle=\bfseries\footnotesize, fontupper=\small,
+  boxrule=0.4pt, arc=1.5pt, left=4pt, right=4pt, top=3pt, bottom=3pt,
+  before skip=8pt, after skip=8pt}
+
+\newcommand{\vt}{\mathbf{t}}
+\newcommand{\vh}{\mathbf{h}}
+% Visible author note; remove before the submission.
+\newcommand{\david}[1]{\textcolor{red}{[David: #1]}}
+
+\title{Steerable Skepticism: Controlling How Much a \\Language Model Believes Retrieved Text}
+
+\author{David Shu Cheung, Purab Shingvi, Sriram Cummaragunta, Tongmiao Xu, Michelle Adeline}
+
+\raggedbottom
+
+\begin{document}
+\maketitle
+
+\input{sections/00_abstract}
+\input{sections/01_introduction}
+\input{sections/02_problem_formulation}
+\input{sections/03_residual_discounting}
+\input{sections/04_training_data}
+\input{sections/05_learning_objective}
+\input{sections/06_experimental_setup}
+\input{sections/07_qa_results}
+\input{sections/08_discount_law}
+\input{sections/085_attack_benchmark}
+\input{sections/087_bipia}
+\input{sections/088_nprm}
+\input{sections/09_related_work}
+\input{sections/10_conclusion}
+\input{sections/11_limitations}
+\input{sections/13_ethics}
+\input{sections/14_ai_disclosure}
+
+\bibliography{refs}
+
+\appendix
+
+\input{sections/A_training_details}
+\input{sections/B_data_details}
+\input{sections/C_benchmark_details}
+\input{sections/D_cross_checkpoint_transfer}
+\input{sections/E_adaptive_beta_transfer}
+\input{sections/F_loss_term_ablation}
+\input{sections/G_ablation_loss_weights}
+\input{sections/H_additional_benchmarks}
+\input{sections/I_nprm_details}
+\input{sections/J_credibility_details}
+% Individual contribution statements are retained for the non-anonymous team draft.
+\makeatletter
+\ifacl@anonymize\else
+  \input{sections/12_contributions}
+\fi
+\makeatother
+
+\end{document}

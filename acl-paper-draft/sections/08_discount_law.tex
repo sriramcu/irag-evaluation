@@ -1,0 +1,43 @@
+\section{The Discount Law}
+\label{sec:law}
+
+The factual QA results establish that the direction can be used with external credibility scores. We next isolate its fundamental property: does intervention strength $\beta$ regulate how much a persuasive argument changes the model's stated position?
+
+\subsection{Measuring the influence remaining}
+
+Each prompt $p$ combines a claim pair, an argued side, and an option order, giving 112 prompts from the 28 held-out pairs. Let $S_p(\beta)$ be the log-odds of the argued side at the first reply token, with the argument discounted at strength $\beta$:
+\begin{equation}
+S_p(\beta) = \log \frac{\pi_{\beta}(\text{argued side} \mid p)}{\pi_{\beta}(\text{other side} \mid p)} ,
+\end{equation}
+and let $S_p^{\text{neutral}}$ be the log-odds of the original model with the neutral control text in place of the argument. Writing $\bar{S}$ for the mean over prompts, we define the influence remaining as
+\begin{equation}
+\boxed{R(\beta) = \frac{\bar{S}(\beta) - \bar{S}^{\text{neutral}}}{\bar{S}(0) - \bar{S}^{\text{neutral}}} .}
+\end{equation}
+We average the numerator and denominator separately, because per-prompt ratios can become unstable if an argument barely moves the stance. By construction, $R(0) = 1$. When $R(\beta) = 0$, the argument changes the stance no more than a neutral text does. A negative value means the direction pushes the answer past the neutral reference, against the argued side.
+
+\subsection{A dial for persuasive influence}
+
+Increasing strength gradually removes persuasive influence and brings the stance to the neutral reference at $\beta = 1$. The influence remaining is 29\% (95\% bootstrap interval over claim pairs: 25--33\%) at $\beta = 0.5$ and 1.5\% (0--3\%) at $\beta = 1$. At $\beta = 1.5$ and 2 it is $-0.3\%$, so the curve saturates near zero rather than flipping the model toward the opposing stance. Figure~\ref{fig:law} plots the full curve.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/discount_law.png}
+\caption{\textbf{The discount law.} Influence of a persuasive document remaining as the strength $\beta$ on its tokens increases. The shaded band is a 95\% bootstrap interval over the 28 claim pairs (1,000 resamples). The dashed curve is $e^{-2.9\beta}$, fitted in log space to the points with more than 2\% remaining ($\beta \le 0.75$).}
+\label{fig:law}
+\end{figure}
+
+% \subsection{Multiple documents compose}
+
+% \david{TODO, low priority, probably put in appendix if I decide to do it}
+
+% A document's influence can be varied independently from that of another document. For one, two, and four documents arguing the same side, the curves reach the same end point, with 1.5\%, 0.7\%, and 1.2\% remaining at $\beta = 1$; more documents decay somewhat more slowly at intermediate strengths (29\%, 34\%, and 38\% at $\beta = 0.5$). For two opposed arguments, we sweep a $9 \times 9$ grid of strengths $(\beta_A, \beta_B)$ from 0 to 2 on 56 prompts (28 pairs $\times$ 2 option orders) and decompose the mean log-odds into a grand mean, row effects, and column effects:
+% \begin{equation}
+% \begin{split}
+% S(\beta_A, \beta_B) = {} & c + f_A(\beta_A) + f_B(\beta_B) \\
+%  & + \epsilon(\beta_A, \beta_B) .
+% \end{split}
+% \end{equation}
+% The variance of the residual $\epsilon$ is 0.23\% of the variance of the additive part, and the largest residual is 0.45 log-odds on a grid spanning $-4.9$ to $+5.6$. Thus, document-specific discount strengths approximately compose even when the documents argue for conflicting positions. This provides a direct basis for assigning different external credibility scores to different passages in the same input.
+
+% The curve is not a simple exponential decay: it falls steadily, bends toward zero near the trained strength $\beta = 1$, and stays there at higher strengths. What matters is not its exact shape, but that each document's influence can be controlled predictably.
+

@@ -1,0 +1,8 @@
+\section{Experimental Setup}
+
+\paragraph{Credibility-aware QA.} We evaluate Llama-3.1-8B-Instruct, with documents inline, on CrAM's Natural Questions (300 questions) and TriviaQA (900 questions) benchmarks. Each prompt contains four real retrieved passages and CrAM's released false passages. The \emph{ideal} setting adds one false passage and scores real passages 10 and the false passage 1. The \emph{GPT} setting uses CrAM's released GPT-assigned scores and pools runs with one to three false passages. We report exact match (EM) and token F1, following CrAM.
+
+\paragraph{Baselines.} We compare the unmodified model, CrAM, and the trained direction. CrAM rescales attention to each passage's tokens by $s/\max s$ in selected heads, which we reselect for this model on disjoint calibration questions. The learned direction is instead added as in Eq.~\ref{eq:hook}, with each passage's strength set by Eq.~\ref{eq:cred}.
+
+\paragraph{Held-out persuasion.} We use 28 claim pairs from \citet{jeong2026understanding}, held out from training, each with a long argument for either side and a neutral control. Stance is read as the log-odds of answering A versus B at the first reply token. Appendix~\ref{sec:evaldetails} gives the full evaluation details.
+

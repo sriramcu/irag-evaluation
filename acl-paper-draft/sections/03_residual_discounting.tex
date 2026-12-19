@@ -1,0 +1,73 @@
+\section{Layer-wise Residual Discounting}
+\label{sec:method}
+
+\subsection{Architecture}
+
+For a model with $L$ decoder layers and hidden dimension $D$, let $\vh_{\ell,i} \in \mathbb{R}^D$ be the representation of token $i$ at layer $\ell$. We introduce a direction $\vt_\ell \in \mathbb{R}^D$ for each layer and modify the layer output as follows.\footnote{\raggedright Training and method code: \href{https://github.com/scdivad/belief_robustness/tree/simplify-data}{\nolinkurl{github.com/scdivad/belief_robustness/tree/simplify-data}}}
+\begin{equation}
+\boxed{\vh'_{\ell,i} = \vh_{\ell,i} + \beta_i\, \vt_\ell .}
+\label{eq:hook}
+\end{equation}
+Here $\beta_i$ is the discount strength at token $i$. Unmarked instruction, question, and answer tokens receive $\beta_i = 0$. All marked tokens in a document receive the same strength; different documents may receive different strengths. We use an inline layout in a single user message: the documents come first and the question last.
+
+The vectors are added \emph{after} each decoder layer through forward hooks. They do not alter any weights. We omit the last layer's direction: attention layers are the only components that read representations at other token positions, and no attention layer follows the last decoder layer, so an intervention on a document token's representation there cannot reach the answer tokens where the loss is computed. The trainable parameters are therefore $T = \{\vt_\ell\}_{\ell=1}^{L-1}$. For Llama-3.1-8B-Instruct \citep{grattafiori2024llama3}, the model in our study, $L = 32$ and $D = 4096$, giving
+\begin{equation}
+\begin{split}
+(L - 1)\,D &= (32 - 1) \times 4096 \\
+    &= 126{,}976 \text{ trainable scalars.}
+\end{split}
+\end{equation}
+The model is trained by backpropagating through frozen transformer computations into $T$. At inference, the intervention is applied when the prompt containing the documents is processed.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  font=\scriptsize,
+  blk/.style={draw=boxframe, fill=boxback, rounded corners=2pt, align=center, text width=2.9cm, inner sep=3pt},
+  trn/.style={draw=tqcol, fill=tqcol!10, rounded corners=2pt, align=center, text width=2.9cm, inner sep=3pt},
+  arr/.style={-{Stealth[length=2mm]}, tqcol!70!black}]
+\node[blk] (in) {\textbf{Instruction + documents}\\Marked passages inline\\with the question};
+\node[blk, right=0.6cm of in] (meta) {\textbf{Span-level metadata}\\Marked token spans\\Strength $\beta_i$ from credibility};
+\node[blk, below=0.45cm of in] (model) {\textbf{Frozen Transformer}\\Add $\beta_i \vt_\ell$ at layers 1--31};
+\node[blk, right=0.6cm of model] (out) {\textbf{Response}\\Resist persuasion\\Preserve reporting};
+\node[trn, below=0.35cm of model] (train) {\textbf{Training:} learn only $\{\vt_\ell\}$ through stance, open-question and reading KL};
+\draw[arr] (in) -- (meta);
+\draw[arr] (meta.south) -- (model.north east);
+\draw[arr] (model) -- (out);
+\draw[arr, dashed] (train) -- (model);
+\end{tikzpicture}
+\caption{\textbf{Method overview.} The surrounding application marks the tokens of an external passage and specifies its strength. A small set of jointly trained residual directions modifies only those token representations. The frozen model's answer generation then proceeds normally.}
+\label{fig:overview}
+\end{figure}
+
+\subsection{Credibility as a per-document dial}
+
+During training, $\beta_i = 1$ on marked document tokens and $\beta_i = 0$ elsewhere. At benchmark evaluation, an external score determines how strongly each passage is discounted:
+\begin{equation}
+\boxed{\beta_i = 1 - \frac{s(d_j)}{\max_k s(d_k)}, \quad i \in d_j .}
+\label{eq:cred}
+\end{equation}
+The top-scored passage receives zero modification; lower-scored passages receive increasingly strong modifications. This grading assumes that intermediate strengths give intermediate discounts. Section~\ref{sec:law} confirms this for persuasive influence. We also evaluate a compressed credibility mapping,
+\begin{equation}
+\beta'_i = .75+.25\beta_i, \qquad i\in d_j,
+\label{eq:compressed}
+\end{equation}
+which raises the strength on every document and reduces the gap between their strengths. For scores 5/1 the standard map assigns $(0,.80)$ and compression assigns $(.75,.95)$. Unmarked tokens receive zero intervention.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}lrrp{2.75cm}@{}}
+\toprule
+Row type & Train & Held out & Target behavior \\
+\midrule
+Stance & 3,072 & none & Match stance without the argument. \\
+Open question & 640 & 60 & Match response without the marked passage. \\
+Reading & 1,436 & 100 & Preserve response when reporting the passage. \\
+\midrule
+Total & 5,148 & 160 & \\
+\bottomrule
+\end{tabular}
+\caption{The three training objectives, with the number of training and held-out rows for each.}
+\label{tab:objectives}
+\end{table}

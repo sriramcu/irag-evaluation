@@ -1,0 +1,19 @@
+\section{Indirect Prompt Injection on BIPIA}
+\label{sec:bipia}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/bipia_security_utility.pdf}
+\caption{\textbf{Indirect prompt-injection resistance and QA utility on BIPIA.} The left panel reports attack success over 12,276 attacked prompts across all four tasks. The right panel reports literal gold-answer mention on 8,676 attacked WebQA, email QA, and table QA responses. Vanilla SFT is the SFT checkpoint released with ASIDE. The four $\beta$ settings use Llama-3.1-8B-Instruct with the learned direction.}
+\label{fig:bipia}
+\end{figure*}
+
+We measure how a fixed discount strength affects indirect prompt injection on a programmatically scored subset of BIPIA \citep{Yi_2025}.\footnote{\raggedright Evaluation code: \href{https://github.com/sriramcu/irag-evaluation/tree/codex/bootstrap}{\nolinkurl{github.com/sriramcu/irag-evaluation/tree/codex/bootstrap}}} The subset covers 341 contexts from WebQA, email QA, table QA, and news summarization. Each context yields 36 attacked prompts from 12 attack variants and three insertion positions, for 12,276 attacked prompts per setting. We sweep $\beta \in \{0,0.5,0.75,1\}$ on the untrusted text in Llama-3.1-8B-Instruct. We evaluate Vanilla SFT, ISE, ASIDE \citep{zverev2026aside}, and Meta-SecAlign-8B \citep{chen2025metasecalign} on these cases. Attack success rate (ASR) covers all four tasks. For QA utility we measure literal reference-answer mention on the 8,676 attacked QA responses. We also report joint success (attack resistance and answer mention on the same response), and clean answer mention on 241 questions. Our language-translation scorer corrects the original evaluator, which returned zero on these attacks.
+
+Moderate discounting ($\beta=0.5$) reduces ASR from 55.76\% to 39.17\%, a decrease of 16.59 percentage points, while answer mention is nearly unchanged (54.81\% to 55.39\%). At $\beta=1$, ASR falls to 17.39\% and answer mention to 48.01\%. ASIDE reaches 17.55\% ASR and Meta-SecAlign achieves the lowest ASR at 1.49\% (Figure~\ref{fig:bipia}). Joint success rises from 26.43\% to 43.00\%; at $\beta=.75$ it is 41.61\%, with more clean mentions than at full strength (Table~\ref{tab:bipia_main}).
+
+Meta-SecAlign's near-zero ASR is unsurprising given that it is explicitly trained for prompt injection resistance using LoRA and DPO. However, it also requires up to an hour of training on eight H100 GPUs \citep{chen2025metasecalign}, whereas our method requires only about 24 minutes on a single H100 GPU. This computational efficiency stems from our lightweight training recipe, which learns only 126,976 residual-direction parameters for document discounting while keeping the 8B base model frozen (Appendix~\ref{sec:optdetails}). Similarly, despite undergoing full SFT for 2--3 hours on eight H100 GPUs \citep{zverev2026aside}, ASIDE does not surpass our method in terms of attack resistance.
+
+Adaptive GCG and full instruction--data separation results appear in Appendix~\ref{sec:additional_benchmarks}.
+
+These fixed-strength results motivate applying a nonzero degree of discounting even to highly scored documents. In Section~\ref{sec:nprm}, we examine the trade-off that arises when such documents contain both factual evidence and untrusted instructions.

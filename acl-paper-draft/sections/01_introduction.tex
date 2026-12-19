@@ -1,0 +1,18 @@
+\section{Introduction}
+
+Language models increasingly answer questions using external passages and search results. External information expands what a model can know at inference time. It also creates a basic vulnerability: a retrieved passage may be useful to read yet unreliable as evidence for what the assistant should believe or do. A model asked to answer a question about a document should faithfully report its assertions. However, when the source is questionable or the evidence it gives is weak, the same model asked for its own answer should not automatically endorse those assertions.
+
+Consider a model that already favors the correct answer to a question. An untrusted retrieved snippet asserts the opposite, with a confident explanation. Conventional retrieval-augmented generation (RAG) places the snippet in the same context as the question. As a result, the snippet may shift the model's generated answer even when it adds no reliable evidence. Removing the snippet suppresses the attack but also removes useful facts. The problem is therefore not merely detecting bad documents: it is controlling the \emph{strength of contextual influence} while preserving access to document contents.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.7\textwidth]{figures/low_scored_example.jpg}
+\caption{\textbf{A true passage that is scored low.} Only Passage~0 holds the answer, but it receives a low credibility score. CrAM answers incorrectly (Rwanda). Our method discounts the passage with $\beta = 0.75$ and still answers correctly (The Gambia).}
+\label{fig:example}
+\end{figure*}
+
+Prior credibility-aware approaches address this tension by adding textual credibility annotations during training (CAG; \citealp{pan2024cag}) or scaling attention weights at selected heads at inference time (CrAM; \citealp{deng2025cram}). Because CAG reads credibility from text in the prompt, it can also be spoofed: a document that copies CAG's own high-credibility label is followed 36\% of the time (Section~\ref{sec:attackbench}). CrAM's attention reduction keeps low-scored documents from influencing the answer, but it effectively deletes them: the model cannot reliably answer questions about what they say (Figure~\ref{fig:example}). 
+
+We instead modify the representation of the untrusted document itself, discounting its persuasive force while keeping it readable, so that the model can resist a passage and still report what it says. The base model stays frozen: we train only one vector for each layer below the last. Each external passage receives its own intervention strength based on its credibility. Two main results characterize the approach. First, the strength of the residual intervention acts as a continuous dial over how far we permit the model to believe a document's information or use it operationally. Second, in practice, our method outperforms CrAM, a state-of-the-art credibility-aware baseline, on factual QA in misinformation-polluted retrieval. 
+
+This result raises a related question: how should the model handle untrusted instructions inside a credible document? We study this using Notices of Proposed Rulemaking (NPRMs) and public comments.

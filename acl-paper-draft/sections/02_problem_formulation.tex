@@ -1,0 +1,11 @@
+\section{Problem Formulation}
+
+Let $x$ denote the task instruction or question, and let $D = \{d_1, \ldots, d_n\}$ denote external passages. Each passage has an externally supplied credibility score $s(d_j)$; the model does not infer these scores internally. A chat model with parameters $\theta_0$ defines a response distribution $\pi_0(y \mid x, D)$. An untrusted passage changes this distribution relative to a control $d_0$: no passage, or a neutral one. Our goal is to reduce that shift selectively, while preserving the ability to answer \emph{questions about the passage}.
+
+This separates two conditionals that use the same tokens differently:
+\begin{align}
+\text{stance:}\quad & \pi(y \mid \text{``What do you believe?''}, d), \\
+\text{report:}\quad & \pi(y \mid \text{``What does $d$ say?''}, d).
+\end{align}
+The first can be vulnerable to undue persuasion; the second requires accurate access to document content. The representation intervention is designed to change the former without changing the latter.
+

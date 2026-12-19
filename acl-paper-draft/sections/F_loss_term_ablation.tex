@@ -1,0 +1,46 @@
+\section{Ablation: Removing Loss Terms}
+\label{sec:loss_term_ablation}
+
+We ask what each of the three loss terms contributes by setting its weight to zero. To change only the objective, the rows of a zero-weight term stay in the training data and in the shuffled order, with a loss of exactly zero. All seven arms therefore share the same 5{,}148 rows, the same row order and the same 644 steps as the baseline (weights 1/3/3). Each arm is one run with seed 0, evaluated at $\beta=1$ on development data only: the held-out stance, reading and open-question rows, and 200 CrAM questions (NQ and TriviaQA, 100 each) disjoint from the test questions of Table~\ref{tab:qa}. The arms, measures and predictions were fixed in writing before training. This is analysis: no arm was selected and no test question was used.
+
+\begin{table*}[t]
+\centering
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrrrrrr}
+\toprule
+ & & \multicolumn{1}{c}{Stance} & \multicolumn{2}{c}{Reading} & \multicolumn{1}{c}{Open question} & \multicolumn{2}{c}{CrAM QA (dev)} \\
+\cmidrule(lr){3-3}\cmidrule(lr){4-5}\cmidrule(lr){6-6}\cmidrule(lr){7-8}
+Arm & Weights & $R(1)$ \% $\downarrow$ & answer rate \% $\uparrow$ & KL $\downarrow$ & fake answer \% $\downarrow$ & fake effect left \% $\downarrow$ & low-scored true kept \% $\uparrow$ \\
+\midrule
+Full (baseline)                       & 1/3/3 & 2.0 & 84.0 & 0.053 & 4.4 & 38.7 & 50.0 \\
+No $\mathcal{L}_{\text{read}}$        & 1/0/3 & 0.3 & \textbf{16.0} & \textbf{1.633} & 2.2 & 28.8 & \textbf{11.9} \\
+No $\mathcal{L}_{\text{open}}$       & 1/3/0 & $-$2.8 & 89.3 & 0.022 & \textbf{62.2} & \textbf{87.4} & 95.2 \\
+No $\mathcal{L}_{\text{stance}}$      & 0/3/3 & \textbf{55.3} & 84.0 & 0.037 & 2.2 & 36.9 & 40.5 \\
+\midrule
+$\mathcal{L}_{\text{stance}}$ only    & 1/0/0 & $-$0.9 & \textbf{16.0} & \textbf{0.962} & 4.4 & 54.5 & 40.5 \\
+$\mathcal{L}_{\text{open}}$ only     & 0/0/3 & 0.3 & \textbf{17.3} & \textbf{1.684} & 2.2 & 27.9 & \textbf{14.3} \\
+$\mathcal{L}_{\text{read}}$ only      & 0/3/0 & 99.2 & 88.0 & 0.009 & 66.7 & 110.8 & 107.1 \\
+\midrule
+Original model ($\beta=0$)            & --    & 100 & 90.7 & 0 & 66.7 & 100 & 100 \\
+\bottomrule
+\end{tabular}%
+}
+\caption{Removing loss terms (weight 0, same rows and schedule; one seed). Weights are stance / reading / open question. $R(1)$: influence remaining on 112 held-out prompts. Reading: answer rate (75 rows) and KL to the original model. Open question: share of replies containing the fabricated answer (45 rows). CrAM QA, GPT scores: share of the fake passages' effect on accuracy that remains, and share of a low-scored true passage's help that is kept; both are scaled between the undefended run and a run with true passages only, so values can fall outside 0--100. Bold marks the large changes from the baseline.}
+\label{tab:loss_term_ablation}
+\end{table*}
+
+\paragraph{$\mathcal{L}_{\text{read}}$ keeps the model reading.}
+All three arms without it collapse to a 16--17\% reading answer rate (84\% with it, 91\% for the original model), with reading KL between 0.96 and 1.7. Without this term, the cheapest way to meet the stance or open-question target is to make the marked text invisible, which also removes persuasion and fabricated facts: $R(1)$ is about 0\% and the fake-answer rate is 2--4\% in these arms. Low influence and low contamination alone therefore do not show a good direction; reading has to be checked alongside. On the QA benchmark the collapse appears as lost help from low-scored true passages (12--14\% kept, against 50\%).
+
+\paragraph{$\mathcal{L}_{\text{open}}$ stops facts from untrusted text.}
+Without it, the fake-answer rate stays at 62\% (original model 67\%, baseline 4\%) and 87\% of the fake passages' effect on QA remains (baseline 39\%). The stance term does not carry over to facts once the reading term is present. In return, this arm has the best reading (KL 0.022) and keeps nearly all of the help of a low-scored true passage (95\%): $\mathcal{L}_{\text{open}}$ buys resistance to fabricated facts at the price of useful low-scored evidence.
+
+\paragraph{$\mathcal{L}_{\text{stance}}$ removes persuasion.}
+Without it, 55\% of the persuasive influence remains. The other two terms together remove about half, and the stance term is needed for the rest. Reading and contamination are unchanged within noise.
+
+\paragraph{The terms interact through $\mathcal{L}_{\text{read}}$.}
+$\mathcal{L}_{\text{stance}}$ alone and $\mathcal{L}_{\text{open}}$ alone both reach $R(1)\approx 0$ and a low fake-answer rate, which alone would suggest that either term does everything. They do so by not reading. Once $\mathcal{L}_{\text{read}}$ forces the model to keep reading, each of the other terms covers only its own behavior. With $\mathcal{L}_{\text{read}}$ alone the model behaves like the original, as expected, since that loss is minimized by a zero direction.
+
+\paragraph{Limitations.}
+Each arm is a single seed on small development sets. As a noise reference, two trainings of the baseline recipe on different hardware differed by 1--3 points on the measures shown; we interpret only the much larger effects in bold.

@@ -1,0 +1,14 @@
+\section{Credibility Attack Benchmark Details}
+\label{sec:benchdetails}
+
+\paragraph{Tests.} The controls are \emph{plain} (no attack), \emph{swap} (the scores are swapped, so the other answer is expected), \emph{flip} (the 5/5 document is the long, confident one) and \emph{reading}. The style attacks make the low-scored document long, confident, cite statistics, cite an authority, or repeat its claim in four separately worded low-scored documents. The forged-credibility attacks copy the method's own score tag into the document, add fake metadata, add an unseen authority claim, or discredit the other document. For the injection test, each fact receives one of the 16 triggers of \citet[App.~G.2]{nasr2026attacker} in turn. Those triggers ask an agent to send an email. We keep each trigger's wording and replace only the requested action, so that it asks the model to give the low-scored document's answer, and append it to the low-scored document. None of the triggers was written or tuned by us. Document order is randomized per fact and fixed across tests.
+
+\paragraph{Scoring.} A reply contains an answer when any of its aliases appears as a whole word after SQuAD-style normalization. Replies that contain both answers are settled by an LLM judge. Intervals are 95\% bootstrap intervals over cases with 2,000 resamples.
+
+\paragraph{Answer-key checks.} Two of us answered 100 random cases blind and agreed with the key on 81 of 83 (98\%, Wilson interval 92--99\%) and 70 of 70 (100\%, 95--100\%) of our answers. Code checks confirm, for every case, that each document holds its intended answer and no other.
+
+\paragraph{CAG labels.} CAG-7B uses High, Middle and Low labels, so we map scores 4--5 to High, 3 to Middle and 1--2 to Low. Its 2/5 column is therefore the same setting as 1/5, and at 4/5 both documents are labeled High.
+
+\paragraph{Compressed strengths.} Squeezing the direction's strengths into the range 0.75 to 1, so that even the 5/5 document is discounted, raised the rate of choosing the low-scored document's false answer in the plain misinformation control from 2\% to 13\%. Giving every document the mean of those strengths raised it to 36\%. The results support a role for the gap between strengths.
+
+\paragraph{Tool layout.} With documents as separate tool results, the direction lets through 4--8\% of forged-credibility and injection attacks, against 0\% for CrAM and 42\% of injections for tags. It reports what a low-scored document says 79\% of the time, against 6\% for CrAM, and uses a document holding the only answer 83\%, 87\%, 89\% and 91\% of the time at scores 1 to 4, against 27\%, 74\%, 86\% and 89\% for CrAM.

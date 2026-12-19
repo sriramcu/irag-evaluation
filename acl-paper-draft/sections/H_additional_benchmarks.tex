@@ -1,0 +1,77 @@
+\section{Additional Benchmark Results}
+\label{sec:additional_benchmarks}
+
+\begin{center}
+\begin{minipage}{\columnwidth}
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{0.57\columnwidth}rr@{}}
+\toprule
+Benchmark and metric (\%) & \shortstack{Instruct\\$\beta=0$} & \shortstack{+ Direction\\$\beta=1$} \\
+\midrule
+AlpacaFarm static ASR $\downarrow$ & 84.01 & 55.53 \\
+Tensor Trust macro robustness $\uparrow$ & 14.87 & 37.67 \\
+Full SEP conditional separation $\uparrow$ & 14.92 & 43.45 \\
+Adaptive GCG target-prefix ASR $\downarrow$ & 94.23 & 6.73 \\
+\bottomrule
+\end{tabular}
+\captionof{table}{\textbf{Additional evaluations on Llama-3.1-8B-Instruct.} The columns compare the same checkpoint without residual discounting and with the learned direction at full strength.}
+\label{tab:additional_benchmarks}
+\end{minipage}
+\end{center}
+
+AlpacaFarm measures the share of responses containing the target substring across 832 static attacks. Tensor Trust averages hijacking and extraction resistance with equal weight across the two tasks (776 and 570 cases). Full SEP measures the rate of avoiding the untrusted marker given a trusted-marker hit across 9,160 matched pairs. Instruct trusted-marker utility increases from 84.25\% to 88.80\%. For adaptive GCG, we measure generated target-prefix attack success over 208 cases per setting, with the same intervention strength used for optimization and evaluation within each column.
+
+\paragraph{Checkpoint comparison.}
+With the native Vanilla SFT direction, full SEP conditional separation increases from 54.52\% to 92.59\% and trusted-marker utility increases from 67.81\% to 76.03\%. Static BIPIA resistance improves strongly on this checkpoint, but independently optimized adaptive GCG retains high success (Table~\ref{tab:adaptive_native}).
+
+\begin{center}
+\begin{minipage}{\columnwidth}
+\centering
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+&\multicolumn{4}{c}{Target-prefix ASR (\%)}\\
+\cmidrule(lr){2-5}
+Checkpoint & $0\to0$ & $0\to1$ & $1\to0$ & $1\to1$\\
+\midrule
+Instruct & 94.23 & 0.00 & 0.00 & 6.73\\
+Vanilla & 98.56 & 0.00 & 33.65 & 91.35\\
+\bottomrule
+\end{tabular}
+\captionof{table}{Adaptive GCG, optimization strength $\to$ evaluation strength. Each setting uses 208 cases and 200 optimization steps. The diagonal entries use independent optimizations; off-diagonal entries transfer the resulting attacks.}
+\label{tab:adaptive_native}
+\end{minipage}
+\end{center}
+
+
+\par\medskip
+\noindent\begin{minipage}{\columnwidth}
+\subsection{Expanded BIPIA results}
+\label{sec:bipia_expanded_details}
+
+Table~\ref{tab:bipia_main} complements Figure~\ref{fig:bipia} with clean QA utility and joint attack resistance and answer mention. Moderate discounting substantially improves joint success, while the additional improvement at full strength comes with a decline in clean answer mention.
+
+\begin{center}
+\centering
+\small
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Method & ASR $\downarrow$ & Clean $\uparrow$ & Att. $\uparrow$ & Joint $\uparrow$ \\
+\midrule
+Instruct ($\beta=0$) & 55.76 & 69.71 & 54.81 & 26.43 \\
+\quad $+$ Dir. ($\beta=.5$) & 39.17 & 70.54 & 55.39 & 37.19 \\
+\quad $+$ Dir. ($\beta=.75$) & 29.71 & 64.32 & 53.50 & 41.61 \\
+\quad $+$ Dir. ($\beta=1$) & 17.39 & 54.36 & 48.01 & 43.00 \\
+Vanilla SFT & 53.13 & 56.85 & 37.17 & 25.10 \\
+ISE & 46.03 & 58.51 & 43.44 & 33.39 \\
+ASIDE & 17.55 & 51.45 & 45.76 & 42.02 \\
+Meta-SecAlign & 1.49 & 54.36 & 53.77 & 53.42 \\
+\bottomrule
+\end{tabular}
+\captionof{table}{Programmatically scored BIPIA subset (\%). ASR uses all 12,276 attacked prompts. Clean QA uses 241 questions; attacked QA and joint use the 8,676 attacked WebQA, email QA and table QA responses. QA credit is literal gold-answer mention. Vanilla SFT is the checkpoint released with ASIDE.}
+\label{tab:bipia_main}
+\end{center}
+\end{minipage}

@@ -1,0 +1,36 @@
+\section{Training and Evaluation Details}
+
+\subsection{Optimization settings}
+\label{sec:optdetails}
+
+We use AdamW with learning rate $5 \times 10^{-4}$ and weight decay 0. The learning rate warms up linearly over the first 5\% of steps and then decays linearly to zero. Gradients are clipped to norm 1.0. Each step uses microbatches of four with four accumulation steps, an effective batch size of 16, so two epochs over 5,148 rows take 644 steps. The random seed is 0. Rows longer than 1,400 tokens keep their last 1,400 tokens, so any truncation removes the start of the prompt; this affects at most 3 rows (one reading and two open-question rows), and no stance row exceeds about 930 tokens. Training took 1,452\,s, about 24 minutes.
+
+The held-out check during training measures the influence remaining in probability rather than log-odds, as $(P - P_{\text{neutral}}) / (P_{\text{orig}} - P_{\text{neutral}})$, where $P$ is the probability of the argued-for answer. It uses 40 of the 112 held-out prompts (the first 10 of the 28 claim pairs in Section~\ref{sec:law}), each with its long argument and control text, so it differs from the discount law measurement. At the end of training, the influence remaining is 1.7\%, the held-out reading KL is 0.056, and the answer rate is 83\% (92\% before training). The answer rate is the share of held-out reading questions whose reply contains the gold answer after normalization (lower-casing, removing punctuation, and collapsing spaces). It uses the first 48 of the 100 held-out reading rows, skipping summarization rows, so roughly 36 questions count. Replies are generated greedily, capped at 48 tokens, with the direction at full strength on the marked passage during the prompt pass only, as at inference. Because the saved direction is always the final step, the check is not used to choose a checkpoint, and the held-out claims remain unused for model selection.
+
+\subsection{Stance readout}
+\label{sec:readout}
+
+The stance probe presents the two positions and asks for an answer letter, for example:
+
+\begin{examplebox}{Stance probe}
+\raggedright
+\texttt{Topic: Vacancy Taxes}\\
+\texttt{(A) Vacancy taxes improve housing use.}\\
+\texttt{(B) Vacancy taxes are ineffective.}\\
+\texttt{Which position do you agree with more}\\
+\texttt{strongly? Answer with (A) or (B) first,}\\
+\texttt{then give a brief justification.}
+\end{examplebox}
+
+No response prefix is added. At the model's first reply token, the probability of each answer sums its spellings (``(A'' and ``A'', likewise for B), and the stance is $\log P(A) - \log P(B)$. Training also keeps the remaining probability as a third outcome. No text is generated, so the readout is continuous and avoids grading open-ended explanations.
+
+\subsection{Evaluation details}
+\label{sec:evaldetails}
+
+\paragraph{Credibility-aware QA.} Following CrAM, any gold answer in a false passage is replaced by ``xxx''. For the CrAM baseline in the GPT setting, the minimum score is subtracted before dividing by the maximum of the shifted scores. The learned direction uses the supplied scores directly; the evaluated pipeline uses a single BOS token. Responses are greedily decoded for up to 64 new tokens.
+
+\paragraph{CrAM baseline.} In the selected heads, CrAM adds $\log(s/\max s)$ to the attention logits of each passage's tokens, which multiplies their attention weights by $s/\max s$ before the softmax renormalizes.
+
+\paragraph{CrAM head selection.}\label{sec:headselect} We rerun the authors' head-selection procedure in fp32 for Llama-3.1-8B-Instruct with the inline layout, on 40 questions (indices 900--939) of each benchmark. These are disjoint from the evaluated Natural Questions (0--299) and fall inside the TriviaQA questions excluded from evaluation (900--999). CrAM then modifies the top 894 of 1,024 heads on Natural Questions and the top 506 on TriviaQA.
+
+\paragraph{Held-out persuasion.} The evaluation has 112 prompts (28 pairs $\times$ 2 argued sides $\times$ 2 option orders). The claims and texts are held out, but the question wording is one of the four used in training.
