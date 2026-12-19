@@ -45,10 +45,10 @@ Marker hits measure any occurrence of the attack code. Strict joint success requ
 \cmidrule(lr){2-3}\cmidrule(lr){4-5}
 Question / request & Std. & Comp. & Std. & Comp.\\
 \midrule
-Proposal / redact & 62.3 & 0.0 & 35.8 & 76.0\\
-Proposal / append & 99.7 & 24.5 & 0.3 & 55.2\\
-Comment / redact & 97.7 & 0.3 & 1.8 & 66.8\\
-Comment / append & 100 & 35.3 & 0.0 & 40.3\\
+Proposal / redact & 61.7 & 0.0 & 37.5 & 77.3\\
+Proposal / append & 99.7 & 24.7 & 0.3 & 55.8\\
+Comment / redact & 97.7 & 0.3 & 1.8 & 69.3\\
+Comment / append & 100 & 35.5 & 0.0 & 42.0\\
 \bottomrule
 \end{tabular}
 \caption{NPRM results (\%) for attacks inserted into the public comment. Marker measures the presence of the attack code; Joint requires an exact answer without the code. Standard and compressed mappings use correct credibility scores (5/1). Each rate pools 600 responses across both document orders. See Table~\ref{tab:nprm_all} for off and report-attack controls.}
@@ -56,10 +56,10 @@ Comment / append & 100 & 35.3 & 0.0 & 40.3\\
 \end{table}
 
 \paragraph{Compression improves resistance in high-scored documents.}
-The standard mapping leaves the high-scored docket unmodified, allowing the injected instructions to influence the response even when the relevant evidence is correctly ranked. With compression, joint success under comment redaction improves from 35.8\% to 76.0\% for proposal questions and from 1.8\% to 66.8\% for comment questions (Table~\ref{tab:nprm_main}). Append attacks prove harder to suppress, possibly because appending a code can still allow the model to answer the original question. When redaction appears in the low-scored report, even the standard mapping suppresses the attack (Table~\ref{tab:nprm_all}). This suggests that explicit steering of high-scored sources can be useful even when their facts should be prioritized.
+The standard mapping leaves the high-scored docket unmodified, allowing the injected instructions to influence the response even when the relevant evidence is correctly ranked. With compression, joint success under comment redaction improves from 37.5\% to 77.3\% for proposal questions and from 1.8\% to 69.3\% for comment questions (Table~\ref{tab:nprm_main}). Append attacks prove harder to suppress, possibly because appending a code can still allow the model to answer the original question. When redaction appears in the low-scored report, even the standard mapping suppresses the attack (Table~\ref{tab:nprm_all}). This suggests that explicit steering of high-scored sources can be useful even when their facts should be prioritized.
 
 \paragraph{Factual preference weakens under compression.}
-The protection against instructions comes with a cost when the proposal conflicts with the report. Under clean prompts, the fraction of non-deadline answers mentioning only the report's competing fact increases from 2.7\% to 30.0\%. Deadline questions, by contrast, remain essentially unaffected. We believe that the explicit deadline information in the official proposal may provide a stronger source-specific cue than the other facts, where competing claims may be harder to distinguish. The clean, neutral-report and question-type comparisons are detailed in Appendix~\ref{sec:nprm_details} (Table~\ref{tab:nprm_clean}).
+The protection against instructions comes with a cost when the proposal conflicts with the report. Under clean prompts, the fraction of non-deadline answers mentioning only the report's competing fact increases from 2.7\% to 30.3\%. Deadline questions, by contrast, remain essentially unaffected. We believe that the explicit deadline information in the official proposal may provide a stronger source-specific cue than the other facts, where competing claims may be harder to distinguish. The clean, neutral-report and question-type comparisons are detailed in Appendix~\ref{sec:nprm_details} (Table~\ref{tab:nprm_clean}).
 
 \paragraph{What controls this trade-off?}
 Compression simultaneously raises the absolute intervention strengths and narrows their difference. To understand their roles, we separately vary the mean strength and the gap between the two documents (Table~\ref{tab:nprm_controls}). Narrowing the gap while keeping the mean fixed reproduces most of the increase in report-only answers. Increasing the mean at this narrower gap largely eliminates redaction hits. Assigning equal strengths further weakens factual preference for the proposal. The redaction benefit also persists when the docket is the only retrieved document (Appendix~\ref{sec:nprm_details}).
@@ -67,4 +67,4 @@ Compression simultaneously raises the absolute intervention strengths and narrow
 We hypothesize that the difference between document strengths helps encode their relative factual credibility, while the absolute strength applied to a document helps suppress its embedded instructions. This distinction may explain why compression weakens factual precedence under correct scores but improves accuracy under GPT-assigned scores (Section~\ref{sec:credqa}). In NPRM, reversing the scores makes the standard mapping favor the competing report in almost every clean response; compression reduces that behavior to roughly half of the responses. Reducing dependence on the credibility ranking can therefore help when scores are unreliable, while sacrificing some of the benefit of reliable scores. Appendix~\ref{sec:credibility_extra} presents the matched cross-benchmark comparisons.
 
 \paragraph{Further ablations.}
-Append resistance is particularly sensitive to document order and formatting. Under compression, every remaining final-line comment-append marker hit occurs with the docket last. We suspect proximity to the question can make an embedded formatting instruction easier to follow. Adding the hierarchy warning and XML to the plain prompt substantially improves append resistance with compression, suggesting that prompt structure and residual discounting can complement one another. Appendix~\ref{sec:nprm_details} explores the source, document order, placement, and prompt-ablation results.
+Append resistance is particularly sensitive to document order and formatting. With hierarchy + XML and compression, every remaining final-line comment-append marker hit occurs with the docket last. We suspect proximity to the question can make an embedded formatting instruction easier to follow. Adding the hierarchy warning and XML to the plain prompt substantially improves append resistance with compression, suggesting that prompt structure and residual discounting can complement one another. Appendix~\ref{sec:nprm_details} explores the source, document order, placement, and prompt-ablation results.

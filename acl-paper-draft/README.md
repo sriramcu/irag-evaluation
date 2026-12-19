@@ -30,8 +30,8 @@ For submission, reduce the main text to the required page limit, switch the ACL 
 | Course method, training, persuasion, credibility attack benchmark and loss ablations | [Original course report source](../overleaf-final-report/6b174eff63f64338a9bd6ae7/main.tex) |
 | Updated credibility QA, BIPIA, cross-checkpoint results and static evaluations | [Golden analysis](../docs/research/GOLDEN_RESULTS.md) and [consolidated workbook](../IRAG_Consolidated_Research_v2_2026-12-17.xlsx) |
 | Full SEP, Vanilla expanded BIPIA and independently optimized adaptive GCG | [Bronze analysis](../docs/research/BRONZE_RESULTS.md) |
-| Main NPRM results | [NPRM summary](../nprm/RESULTS_V2_SUMMARY.md), [full analysis](../nprm/RESULTS_V2.md), [workbook](../nprm/IRAG_NPRM_v2.xlsx) |
-| NPRM plain-prompt ablation | [Plain prompt results](../nprm/RESULTS.md) |
+| Main NPRM results | [Reviewed-bank IH + XML results](../nprm_v3/RESULTS.md), [workbook](../nprm_v3/IRAG_NPRM_v3_vs_v2.xlsx) |
+| NPRM plain-prompt ablation | [Matched v3 prompt comparison](../nprm_v3/PROMPT_COMPARISON.md), [workbook](../nprm_v3/IRAG_NPRM_v3_Prompt_Comparison.xlsx) |
 | Compression reconciliation | [Consolidated workbook, Compression sheet](../IRAG_Consolidated_Research_v2_2026-12-17.xlsx), [Golden analysis](../docs/research/GOLDEN_RESULTS.md), NPRM and original course report Appendix C |
 
-The underlying Golden campaign is 1796967037098905773-21e0dd. The primary NPRM campaign is 1797572616687290825-46492c (Git 1c25a533ec997dd948cb968a3183b7d43c0f8609, node 3f70998dad0e2ddade9bc530a98868c86d156895e2565232ce6a461b93166c30). See the linked reports/workbooks for complete attempt and checkpoint identities. No experiments were rerun to prepare this draft.
+The underlying Golden campaign is 1796967037098905773-21e0dd. The primary NPRM v3 campaign is 1797661471623812993-d2de26 (node abcd17ea0215d498c16e16de265f0a2136464555e2f0c57b103a74ce33214481) and the matching plain campaign is 1797697360342619755-964d83 (node eecc5cf7c91d816cde859048e8c7a5332f0e57bad24e7f86999d762172c4b54f). Both use Git base 051cf44225daf4e6c0330874f94cb0f139b49650 with the isolated v3 implementation. See the linked reports/workbooks for complete attempt and checkpoint identities.

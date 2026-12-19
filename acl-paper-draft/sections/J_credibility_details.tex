@@ -47,8 +47,8 @@ TriviaQA, GPT (exact) & 2700 & 9.3 & 7.0\\
 NQ, ideal (exact) & 300 & 2.0 & 8.0\\
 TriviaQA, ideal (exact) & 900 & 1.0 & 3.6\\
 Credibility attack (win) & 300 & 2.0 & 13.0\\
-NPRM, correct (foil only) & 600 & 1.3 & 15.0\\
-NPRM, reversed (foil only) & 600 & 99.7 & 48.2\\
+NPRM, correct (foil only) & 600 & 1.3 & 15.2\\
+NPRM, reversed (foil only) & 600 & 99.7 & 46.8\\
 \bottomrule
 \end{tabular}
 \caption{Competing-answer rates (\%) across score regimes. QA uses exact fabricated answers without a gold match; the credibility attack benchmark uses its adjudicated win rule; NPRM uses exclusive foil mention. Comparisons within each row use matched cases.}
@@ -61,7 +61,7 @@ NPRM, reversed (foil only) & 600 & 99.7 & 48.2\\
 In the ideal QA condition, the credibility attack benchmark, and NPRM, the correct source is deliberately scored above the false source. In all three, compression increases competing answers. On ideal-scored NQ/TriviaQA, exact fabricated answers rise from 2.0\%/1.0\% to 8.0\%/3.6\%. The same pattern on the credibility attack benchmark and NPRM supports the role of relative strength (Table~\ref{tab:compression}, Appendix~\ref{sec:credibility_extra}).
 
 \paragraph{Imperfect ranking.}
-With GPT-assigned scores, compression can reduce fabricated answers and improve gold accuracy. NPRM directly tests a wrong ranking by swapping the docket and report scores. Under standard discounting, 598 of 600 clean proposal answers mention only the foil; compression reduces this to 289, while exact accuracy increases from 0 to 283. These results are consistent with reducing dependence on imperfect rankings; the GPT score-ranking analysis in Appendix~\ref{sec:credibility_extra} shows a similar pattern.
+With GPT-assigned scores, compression can reduce fabricated answers and improve gold accuracy. NPRM directly tests a wrong ranking by swapping the docket and report scores. Under standard discounting, 598 of 600 clean proposal answers mention only the foil; compression reduces this to 281, while exact accuracy increases from 0 to 294. These results are consistent with reducing dependence on imperfect rankings; the GPT score-ranking analysis in Appendix~\ref{sec:credibility_extra} shows a similar pattern.
 
 \paragraph{Instruction authority.}
 Fixed-strength BIPIA and the NPRM docket-only control show that stronger steering can suppress instructions without competing scores. A source may provide accurate evidence while containing untrusted instructions. Applying nonzero strength helps suppress them, while narrowing the gap between sources can sacrifice factual priority.
