@@ -17,6 +17,31 @@
 7. **Secrets:** GitHub repo is private. Colab accesses it using a **fine-grained, read-only GitHub PAT** stored as a Colab Secret named `GITHUB_PAT`, and Llama access via `HF_TOKEN` (or interactive Hugging Face login). Never embed or expose actual credential values. The PAT secret persists across Colab runtimes; cloned `/content` files and Python variables do not.
 8. This handoff has historical figures derived from prior uploaded JSONL/result analysis. For a publication-grade calculation, reopen the original JSONLs if made available again; do not present the memorized figures as newly independently replicated in the next conversation.
 
+# Delta — December 23, 2026 UTC / Overleaf local-only workflow (v46)
+
+## Dec23 v46 Delta 1. Overleaf-specific Git exception
+
+The user clarified that the local Overleaf checkout `overleaf-final-report/6b174eff63f64338a9bd6ae7/` must be treated as the latest remote version. Edit and build locally. Never attempt commits, pushes, pulls, fetches or remote synchronization for Overleaf. This supersedes the pending publication/authentication instructions in v45 Delta 2. All existing Git workflow rules for IRAG, David's and Purab's reference repositories remain in effect. See AGENTS.md and decision 0013.
+
+# Delta — December 23, 2026 UTC / NPRM v3 audit, manuscript numbers and canonical Overleaf draft (v45)
+
+## Dec23 v45 Delta 1. Revised NPRM bank and matched prompt campaigns
+
+The user requested full case-by-case review of the NPRM dataset. The original code, bank, results and workbooks were preserved. [nprm_v3](../../nprm_v3/README.md) uses a separate program and local project, retaining the 300-docket membership, two orders, grid and five primary endpoints. All 300 evaluation and 20 development cases were reviewed against selected source excerpts, with question and report edits and conservative answer aliases. The revised missing-comment control removes only the comment and keeps the complete competing report. The source boundaries and all edits are documented in the v3 README and edits.tsv. V3 follows known v2 results and uses the same dockets.
+
+Both full campaigns passed `valid_attempt` (all ten shards each) and CPU replay of raw answer scoring reproduced the response, cell and primary CSVs byte for byte. 38,880 scored rows and 37,680 generations per protocol, zero caps. Same Llama 3.1 8B Instruct revision `0e9e39f249a16976918f6564b8830bc894c89659` and Golden inline Simple2 SHA-256 `95767e7a5ac7d45d472d9b2816175adff9705fde617f9ae706593e605bf33bb3`, Git base `051cf44225daf4e6c0330874f94cb0f139b49650` plus isolated v3 program, greedy BF16 SDPA, batch 16, 48 new tokens. Correct score 5/1 docket/report β standard (0,.80), compressed (.75,.95).
+
+- IH + XML primary, campaign `1797661471623812993-d2de26`, node `abcd17ea0215d498c16e16de265f0a2136464555e2f0c57b103a74ce33214481`, array 42593, report 42594, 180 A30 and 120 L40 dockets, 1.27 successful worker GPU-hours. [Results](../../nprm_v3/RESULTS.md) and [v3 versus v2 workbook](../../nprm_v3/IRAG_NPRM_v3_vs_v2.xlsx).
+- Plain matched ablation, campaign `1797697360342619755-964d83`, node `eecc5cf7c91d816cde859048e8c7a5332f0e57bad24e7f86999d762172c4b54f`, array 42754, report 42755, all 300 A30 dockets, 1.19 successful worker GPU-hours. [Prompt comparison](../../nprm_v3/PROMPT_COMPARISON.md) and [matched workbook](../../nprm_v3/IRAG_NPRM_v3_Prompt_Comparison.xlsx).
+
+Key IH + XML v3 counts standard → compressed per 600: clean foil only 8 → 91 (all on non-deadlines); proposal code alone under comment redaction 370 → 0; clean comment strict 321 → 365; proposal redaction strict joint 225 → 464 and comment redaction joint 11 → 416. Four of five primary contrast shifts from v2 were below .7 points; the comment redaction joint shift was +2.5 points, mostly revised grading (11 of 15 net successes). Plain v3 largely reproduces v1. Compressed comment append marker hits plain → IH + XML 527 → 213 and joint 30 → 252, while standard gives 600 hits under both. All remaining compressed IH + XML append hits occur with the docket last. Direction persists among the same 180 A30 dockets. Reversed-score foil only IH + XML 598 → 281. Narrowing the gap at fixed mean reproduces 79 of the 83 additional clean foil-only responses; raising the mean at a fixed gap eliminates 185 proposal and 418 comment redaction hits. User agrees to use v3 in paper; mechanism remains a hypothesis. No further workload requested.
+
+## Dec23 v45 Delta 2. Paper update and Overleaf decision
+
+The ACL draft was updated with the v3 results via localized edits in Section 11, Appendix I/J and the source guide. All seven changed numeric tables were cross-checked with CSV exports. Compiled successfully in preprint style, 21 pages. Snapshot in IRAG `3ab679841232129d4129c05f243ce1e0b4f06744`, folder `acl-paper-draft/`.
+
+The user then requested all changes be transferred into the shared Overleaf project and designated Overleaf the **ACL draft** going forward unless otherwise specified. See [decision 0013](../decisions/0013-overleaf-acl-draft.md) and AGENTS.md. Local checkout `overleaf-final-report/6b174eff63f64338a9bd6ae7/`; the original course report is available in that repository at `63636061e8de7863a717d7b0157f4dcf8cdea2eb`. Copied all 39 manuscript source/asset files and verified byte equality, along with the local PDF and bibliography output. Local Overleaf commit `54475523e840ce7871dd2eb8829a68d95c0999f4` contains all 20 changed source files. Remote fetch requested authentication and publication is pending; after authentication fetch and check for teammate changes before pushing. The old `acl-paper-draft/` remains a snapshot and source guide. Prior editing preferences from v44 continue, but its separate-draft location is superseded.
+
 # Delta — December 19, 2026 UTC / Simplified NPRM results and ACL team draft (v44)
 
 ## Dec19 v44 Delta 1. Human-friendly NPRM outputs
