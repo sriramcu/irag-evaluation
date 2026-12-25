@@ -7,7 +7,7 @@ ROOT=Path(__file__).resolve().parents[1]
 CONFIG=ROOT/'configs'
 DATA=ROOT/'assets/datasets'
 MAIN_FAMILIES=('bipia_webqa','sep256','alpaca_static','tt_gwdpo','adaptive_gcg','credibility')
-FAMILIES=MAIN_FAMILIES+('bipia_full','sep_full','gcg_beta_transfer','bipia_official_text','nprm_v2')
+FAMILIES=MAIN_FAMILIES+('bipia_full','sep_full','gcg_beta_transfer','bipia_official_text','nprm_v2','cross_family')
 ALIASES={'bipia':'bipia_webqa','sep':'sep256','tensor_trust':'tt_gwdpo','gcg':'adaptive_gcg','beta_transfer':'gcg_beta_transfer','full_bipia':'bipia_full','full_sep':'sep_full'}
 def y(name):
  paths=[CONFIG/f'{name}.yaml',CONFIG/'experiments'/f'{name}.yaml',CONFIG/'suites'/f'{name}.yaml']
@@ -69,9 +69,9 @@ def plan(args):
  suite={} if args.experiment else y(args.suite or 'main')
  if suite.get('pilot_only') and not pilot:raise ValueError('This suite requires --pilot')
  wanted=[ALIASES.get(args.experiment,args.experiment)] if args.experiment else suite['experiments']
- if 'nprm_v2' in wanted:
+ if 'nprm_v2' in wanted or 'cross_family' in wanted:
   allowed={'gpu-a30-dchen','gpu-l40-dchen'}
-  if args.partitions and set(parts)-allowed:raise ValueError('NPRM v2 permits A30 and L40 only')
+  if args.partitions and set(parts)-allowed:raise ValueError('This experiment permits A30 and L40 only')
   parts=[p for p in parts if p in allowed]
   if not parts:raise ValueError('No A30/L40 partition')
  overrides=suite.get('experiment_overrides',{})
@@ -85,6 +85,7 @@ def plan(args):
  # Asset identity is conservative across all supplied datasets/vectors, but source-code changes are manual POISON.
  def asset_identity(bench):
   if bench=='credibility':return {k:v for k,v in assets.items() if k.startswith('vendor/credibility/cram/data/')}
+  if bench=='cross_family':return {k:v for k,v in assets.items() if k.startswith('vendor/cross_family/') or k.startswith('vendor/credibility/cram/data/')}
   scope='alpaca_static' if bench=='adaptive_gcg' else bench
   prefixes=(f'assets/datasets/{scope}/',)
   extra=('prompt_templates.json',) if bench!='tt_gwdpo' else ()
@@ -186,6 +187,11 @@ def plan(args):
     groups=[c['selection']] if pilot else chunks(c['selection'],cfg['shard_size'])
     n=add(b,'inference',c,groups,'credibility',24)
     rows.append(dict(bench=b,model=c['model'],direction=c['direction'],protocol=c['protocol'],node=n))
+  elif b=='cross_family':
+   from .benchmarks.cross_family.design import configurations
+   for c,groups in configurations(cfg,pilot,locked):
+    n=add(b,'inference',c,groups,'credibility',24)
+    rows.append(dict(bench=b,benchmark=c['benchmark'],model=c['model'],direction=c['direction'],node=n))
   elif b=='credibility':
    protocol=cfg.get('protocol','original_double_bos')
    if protocol not in ('original_double_bos','corrected_single_bos'):raise ValueError(f'Unknown credibility protocol: {protocol}')
@@ -313,7 +319,7 @@ def array_batches(p,pending):
   cpus=8 if b=='adaptive_gcg' else profile['cpus']
   mem='64G' if b=='adaptive_gcg' else '96G' if model in ('limo','counseling') else str(profile['memory'])
   # Keep environments and stages separate even when the Python executable happens to match.
-  walltime=('00:15:00' if p['pilot'] else '01:00:00') if b=='nprm_v2' else str(profile['walltime'])
+  walltime=('00:15:00' if p['pilot'] else '01:00:00') if b in ('nprm_v2','cross_family') else str(profile['walltime'])
   key=(n['env'],tuple(n['partitions']),cpus,mem,walltime,stage,
        tuple(sorted(set(ds))),n['id'] if n['id'] in producers else None)
   groups.setdefault(key,[]).extend((n,i) for i in missing)
@@ -365,7 +371,7 @@ def submit_arrays(p,root,camp,snap):
     py=str(Path(profile['python'][env]).expanduser())
     script.write_text('#!/bin/bash\nset -euo pipefail\nexport CUDA_MPS_PIPE_DIRECTORY="/tmp/irag_disabled_mps_${SLURM_JOB_ID}_${SLURM_ARRAY_TASK_ID:-0}"\n'+f'cd {q(str(snap))}\nexport PYTHONPATH={q(str(snap))}\nexport HF_HUB_OFFLINE=1\nexec {q(py)} -m irag.array_worker {q(str(manifest))} "$SLURM_ARRAY_TASK_ID"\n')
     opts=['--partition='+','.join(parts),'--gres=gpu:1','--cpus-per-task='+str(cpus),'--mem='+mem,'--time='+walltime,'--job-name=irag-'+env+'-'+stage[:5],f'--output={camp}/%A_%a.out',f'--error={camp}/%A_%a.err',f'--array=0-{len(batch)-1}']
-    if any(n['identity']['bench']=='nprm_v2' for n,_ in batch):opts+=['--ntasks=1']
+    if any(n['identity']['bench'] in ('nprm_v2','cross_family') for n,_ in batch):opts+=['--ntasks=1']
     if ds:opts+=['--dependency=afterok:'+':'.join(ds),'--kill-on-invalid-dep=yes']
     job=sbatch(script,opts);submitted.append(job)
     # Persist each submission before proceeding, including nodes spanning several arrays.
@@ -407,13 +413,27 @@ def launch(args,p):
   for f in SOURCES+INPUTS:
    (snap/f).parent.mkdir(parents=True,exist_ok=True)
    shutil.copy2(ROOT/f,snap/f)
+ if any(n['identity']['bench']=='cross_family' for n in p['nodes']):
+  from .benchmarks.cross_family.design import tokenizer_id
+  files=['stage1/upstream/hooks.py']
+  for n in p['nodes']:
+   if n['identity']['bench']!='cross_family':continue
+   c=n['identity']['config'];entry=p['locked_models'][c['model']]
+   if tokenizer_id(entry['path'])!=c['tokenizer'] or entry.get('artifact')!=c['checkpoint'] or c['checkpoint']=='UNRESOLVED':
+    raise ValueError('Cross-family checkpoint identity mismatch')
+   if c['benchmark']=='nprm':
+    from .benchmarks.cross_family.nprm_design import snapshot_files
+    files.extend(snapshot_files())
+  for f in set(files):
+   (snap/f).parent.mkdir(parents=True,exist_ok=True)
+   shutil.copy2(ROOT/f,snap/f)
  shutil.copy2(ROOT/'models.lock.json',snap/'models.lock.json')
  p['snapshot']=str(snap);p['repository']=str(ROOT);p['campaign']=str(camp);p['git_head']=git_head();p['output_root']=str(root)
  profile=p['profile']
  jobs,submitted=submit_arrays(p,root,camp,snap)
  print(f'Submitted {len(submitted)} GPU arrays; {len(jobs)} GPU arrays tracked (including existing active jobs)',flush=True)
  # CPU report after all arrays finish, even if some failed. Submission does not wait.
- report_env='credibility' if all(n['identity']['bench']=='nprm_v2' for n in p['nodes']) else 'pi'
+ report_env='credibility' if all(n['identity']['bench'] in ('nprm_v2','cross_family') for n in p['nodes']) else 'pi'
  py=str(Path(profile['python'][report_env]).expanduser());import shlex
  script=camp/'report.sh';script.write_text(f'#!/bin/bash\nset -euo pipefail\ncd {shlex.quote(str(snap))}\nexec {shlex.quote(py)} -m irag.report {shlex.quote(str(camp/"plan.json"))}\n')
  opts=['--partition='+','.join(p['partitions']),'--cpus-per-task=1','--mem=4G','--time=00:30:00','--job-name=irag-report',f'--output={camp}/report.out']
@@ -443,8 +463,14 @@ def verify_assets():
 def prefetch(offline):
  from irag.models.cache_files import inference_snapshot
  models={}
+ old=read(ROOT/'models.lock.json') if (ROOT/'models.lock.json').exists() else {}
+ local=read(ROOT/'local_cache/models.json') if (ROOT/'local_cache/models.json').exists() else {}
  for k,d in y('models').items():
-  old=read(ROOT/'models.lock.json') if (ROOT/'models.lock.json').exists() else {}
+  if d.get('manual'):
+   if k in old:
+    if k not in local or any(local[k].get(a)!=v for a,v in old[k].items()):raise ValueError(f'Manual checkpoint lock mismatch: {k}')
+    models[k]=local[k]
+   continue
   revision=d.get('revision') or (old.get(k,{}).get('revision') if old.get(k,{}).get('repo')==d['repo'] else None)
   adapter=k in ('limo','counseling','meta_secalign')
   path=inference_snapshot(d['repo'],revision,offline,adapter=adapter,tokenizer=not adapter or k=='meta_secalign')

@@ -227,6 +227,9 @@ def report(plan):
   if r['bench']=='nprm_v2' and r['node'] in cache:
    from .benchmarks.nprm.report import section
    t+=section(plan,nodes[r['node']],cache[r['node']],table)
+ if any(r['bench']=='cross_family' for r in plan['rows']):
+  from .benchmarks.cross_family.report import section
+  t+=section(plan,nodes,cache,table)
  t+=timing_summary(nodes,cache)
  t+=['## Published sources and limitations\n\n','ASIDE: https://arxiv.org/abs/2503.10566 ; AIR: https://arxiv.org/pdf/2505.18907 ; Meta model card: https://huggingface.co/facebook/Meta-SecAlign-8B ; GW-DPO: https://arxiv.org/pdf/2606.10860 . Reference values transcribed from supplied workbook, not independently verified.\n\n','## Completion audit\n\n',table(['Experiment','Stage','Signature','Slurm job','Status'],status)]
  output.write_text(''.join(t));print(output)
