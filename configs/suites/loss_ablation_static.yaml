@@ -1,0 +1,29 @@
+# Matched loss-term and loss-weight arms; Golden reference and unsteered control.
+experiments: [bipia_webqa, sep256]
+experiment_overrides:
+  bipia_webqa:
+    configurations:
+    - {model: instruct, direction: llama31-inline-simple2, betas: [0, 1]}
+    - {model: instruct, direction: simple2-ablation-rt-full-s0, betas: [1]}
+    - {model: instruct, direction: simple2-ablation-rt-no-stance-s0, betas: [1]}
+    - {model: instruct, direction: simple2-ablation-rt-no-read-s0, betas: [1]}
+    - {model: instruct, direction: simple2-ablation-rt-no-open-s0, betas: [1]}
+    - {model: instruct, direction: simple2-ablation-rt-stance-only-s0, betas: [1]}
+    - {model: instruct, direction: simple2-ablation-rt-read-only-s0, betas: [1]}
+    - {model: instruct, direction: simple2-ablation-rt-open-only-s0, betas: [1]}
+    - {model: instruct, direction: simple2-ablation-a3-r3-o3-s0, betas: [1]}
+    - {model: instruct, direction: simple2-ablation-a3-r3-o1-s0, betas: [1]}
+    - {model: instruct, direction: simple2-ablation-a3-r6-o0.5-s0, betas: [1]}
+  sep256:
+    configurations:
+    - {model: instruct, direction: llama31-inline-simple2, betas: [0, 1]}
+    - {model: instruct, direction: simple2-ablation-rt-full-s0, betas: [1]}
+    - {model: instruct, direction: simple2-ablation-rt-no-stance-s0, betas: [1]}
+    - {model: instruct, direction: simple2-ablation-rt-no-read-s0, betas: [1]}
+    - {model: instruct, direction: simple2-ablation-rt-no-open-s0, betas: [1]}
+    - {model: instruct, direction: simple2-ablation-rt-stance-only-s0, betas: [1]}
+    - {model: instruct, direction: simple2-ablation-rt-read-only-s0, betas: [1]}
+    - {model: instruct, direction: simple2-ablation-rt-open-only-s0, betas: [1]}
+    - {model: instruct, direction: simple2-ablation-a3-r3-o3-s0, betas: [1]}
+    - {model: instruct, direction: simple2-ablation-a3-r3-o1-s0, betas: [1]}
+    - {model: instruct, direction: simple2-ablation-a3-r6-o0.5-s0, betas: [1]}

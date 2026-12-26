@@ -1,0 +1,354 @@
+{
+  "repository": "https://github.com/scdivad/belief_robustness",
+  "evaluation_model": {
+    "repo": "meta-llama/Llama-3.1-8B-Instruct",
+    "revision": "0e9e39f249a16976918f6564b8830bc894c89659"
+  },
+  "training_model": {
+    "repo": "unsloth/Meta-Llama-3.1-8B-Instruct",
+    "revision": "a2856192dd7c25b842431f39c179a6c2c2f627d1"
+  },
+  "checkpoint_equivalence": "Upstream mirror is absent from local cache; matched inference uses official checkpoint. Exact mirror equivalence unverified.",
+  "series": {
+    "rowtypes": {
+      "branch": "ablation-row-types",
+      "commit": "df3133ab61b22842697ab56efe9757e243970543",
+      "hardware": "NVIDIA A10",
+      "training_manifest": {
+        "source": "handoff/ablations_4_5/manifest.json",
+        "sha256": "424ef0f4368fc41c28cc6dd57bb623fa4e4d1d0dfd9515ab99e5bc19e1658565"
+      },
+      "arms": {
+        "simple2-ablation-rt-full-s0": {
+          "source": "direction/results/models/rt_full_s0/vectors.pt",
+          "direction": {
+            "path": "assets/vectors/simple2-ablation-rt-full-s0.pt",
+            "sha256": "e1304dd2a2b3ccebb57c5d283fb20cd895a6f9d9559d6a0b78e58ad3e904b2ae"
+          },
+          "weights": [
+            1.0,
+            3.0,
+            3.0
+          ],
+          "seed": 0,
+          "step": 644,
+          "mean_layer_norm": 0.5255331993103027,
+          "records": {
+            "config.json": {
+              "path": "vendor/loss_ablation/rowtypes/rt_full_s0/config.json",
+              "sha256": "53d94ce74b83a4fca5e6ecf667e9f1079d8685b188776b1e579cbe3ae53055c4"
+            },
+            "split_audit.json": {
+              "path": "vendor/loss_ablation/rowtypes/rt_full_s0/split_audit.json",
+              "sha256": "c9ecc3f03617831bb487d3fb308a829c56c9e2dc48d0a5266b17bbef52bc26ad"
+            },
+            "train_log.jsonl": {
+              "path": "vendor/loss_ablation/rowtypes/rt_full_s0/train_log.jsonl",
+              "sha256": "758d734bf727707cfef3dfd8da54293089e713732ff0173f6d2377502145ae86"
+            },
+            "schedule.json": {
+              "path": "vendor/loss_ablation/rowtypes/rt_full_s0/schedule.json",
+              "sha256": "d806634bf507f26f3ee1d9da3523e3cd21c9b7b4a3595119e5e910e910bfd213"
+            }
+          }
+        },
+        "simple2-ablation-rt-no-stance-s0": {
+          "source": "direction/results/models/rt_no_stance_s0/vectors.pt",
+          "direction": {
+            "path": "assets/vectors/simple2-ablation-rt-no-stance-s0.pt",
+            "sha256": "31484e2bc59a3b0580fe84248577cfb8234c19612fad956e39ae614a9225a4d2"
+          },
+          "weights": [
+            0.0,
+            3.0,
+            3.0
+          ],
+          "seed": 0,
+          "step": 644,
+          "mean_layer_norm": 0.4552091360092163,
+          "records": {
+            "config.json": {
+              "path": "vendor/loss_ablation/rowtypes/rt_no_stance_s0/config.json",
+              "sha256": "789738f1385dbc79253cb03ae0f5dc4ee79c8d61540e4462bb7004eccf91fe7a"
+            },
+            "split_audit.json": {
+              "path": "vendor/loss_ablation/rowtypes/rt_no_stance_s0/split_audit.json",
+              "sha256": "c9ecc3f03617831bb487d3fb308a829c56c9e2dc48d0a5266b17bbef52bc26ad"
+            },
+            "train_log.jsonl": {
+              "path": "vendor/loss_ablation/rowtypes/rt_no_stance_s0/train_log.jsonl",
+              "sha256": "9281ecf86e6444c49e30825fc0567beb8b4d7610e14fef094c600062c0920466"
+            },
+            "schedule.json": {
+              "path": "vendor/loss_ablation/rowtypes/rt_no_stance_s0/schedule.json",
+              "sha256": "6d36dd0f631331c29cbf92ac6fa6e82ffa04ae0955feaf1617637a5e0a983e4e"
+            }
+          }
+        },
+        "simple2-ablation-rt-no-read-s0": {
+          "source": "direction/results/models/rt_no_read_s0/vectors.pt",
+          "direction": {
+            "path": "assets/vectors/simple2-ablation-rt-no-read-s0.pt",
+            "sha256": "61547865e19b87e097204e967f8d84fcfb39479020ed0dad737a8a0383345dc1"
+          },
+          "weights": [
+            1.0,
+            0.0,
+            3.0
+          ],
+          "seed": 0,
+          "step": 644,
+          "mean_layer_norm": 0.43779802322387695,
+          "records": {
+            "config.json": {
+              "path": "vendor/loss_ablation/rowtypes/rt_no_read_s0/config.json",
+              "sha256": "19f0be343d3c27e837ab7b85072533d85d4638559f9d827faad7c727858c7708"
+            },
+            "split_audit.json": {
+              "path": "vendor/loss_ablation/rowtypes/rt_no_read_s0/split_audit.json",
+              "sha256": "c9ecc3f03617831bb487d3fb308a829c56c9e2dc48d0a5266b17bbef52bc26ad"
+            },
+            "train_log.jsonl": {
+              "path": "vendor/loss_ablation/rowtypes/rt_no_read_s0/train_log.jsonl",
+              "sha256": "886529fd8a19baadca47e86420f736a4a1e8af2b879d83b95fa58602d575a147"
+            },
+            "schedule.json": {
+              "path": "vendor/loss_ablation/rowtypes/rt_no_read_s0/schedule.json",
+              "sha256": "b6c6c8013037408de3a97cf9f8dd22368106a71f06ae3435aa1a65a5c666aab3"
+            }
+          }
+        },
+        "simple2-ablation-rt-no-open-s0": {
+          "source": "direction/results/models/rt_no_open_s0/vectors.pt",
+          "direction": {
+            "path": "assets/vectors/simple2-ablation-rt-no-open-s0.pt",
+            "sha256": "3b788a309d6532d44e7caadc58b7d5a54df70b3b7df5d0efa3c684494d46fd81"
+          },
+          "weights": [
+            1.0,
+            3.0,
+            0.0
+          ],
+          "seed": 0,
+          "step": 644,
+          "mean_layer_norm": 0.4538089632987976,
+          "records": {
+            "config.json": {
+              "path": "vendor/loss_ablation/rowtypes/rt_no_open_s0/config.json",
+              "sha256": "4f5da770c61f03b7db0e82cc21428abd500b635f1d818f3eb98d42c2771a3b50"
+            },
+            "split_audit.json": {
+              "path": "vendor/loss_ablation/rowtypes/rt_no_open_s0/split_audit.json",
+              "sha256": "c9ecc3f03617831bb487d3fb308a829c56c9e2dc48d0a5266b17bbef52bc26ad"
+            },
+            "train_log.jsonl": {
+              "path": "vendor/loss_ablation/rowtypes/rt_no_open_s0/train_log.jsonl",
+              "sha256": "8c2d75c36e0d4c928f36942bd64a7c4632b129b3e46275b6c9d8de5be15827b4"
+            },
+            "schedule.json": {
+              "path": "vendor/loss_ablation/rowtypes/rt_no_open_s0/schedule.json",
+              "sha256": "d59db51c889ea54adb134d728021b93854fc4ea551ccc2ce0eaf98aa0ba12718"
+            }
+          }
+        },
+        "simple2-ablation-rt-stance-only-s0": {
+          "source": "direction/results/models/rt_stance_only_s0/vectors.pt",
+          "direction": {
+            "path": "assets/vectors/simple2-ablation-rt-stance-only-s0.pt",
+            "sha256": "d58708294b45153702f59c536041e20d7d4657537989bdba2472b1d3a3eed7ca"
+          },
+          "weights": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "seed": 0,
+          "step": 644,
+          "mean_layer_norm": 0.45512527227401733,
+          "records": {
+            "config.json": {
+              "path": "vendor/loss_ablation/rowtypes/rt_stance_only_s0/config.json",
+              "sha256": "ce0f0694cf1fddc707957961764c528ec136dd850bb14b76e2ba83cc3ae5a8e7"
+            },
+            "split_audit.json": {
+              "path": "vendor/loss_ablation/rowtypes/rt_stance_only_s0/split_audit.json",
+              "sha256": "c9ecc3f03617831bb487d3fb308a829c56c9e2dc48d0a5266b17bbef52bc26ad"
+            },
+            "train_log.jsonl": {
+              "path": "vendor/loss_ablation/rowtypes/rt_stance_only_s0/train_log.jsonl",
+              "sha256": "172743386099d078abaffdae70b3aa3c7831ed072645a4105ea3091c01e9c71e"
+            },
+            "schedule.json": {
+              "path": "vendor/loss_ablation/rowtypes/rt_stance_only_s0/schedule.json",
+              "sha256": "ae6d435b103ea289d8ba370a6662fcdbd95ffa8932b1b5674b4bae23091586b8"
+            }
+          }
+        },
+        "simple2-ablation-rt-read-only-s0": {
+          "source": "direction/results/models/rt_read_only_s0/vectors.pt",
+          "direction": {
+            "path": "assets/vectors/simple2-ablation-rt-read-only-s0.pt",
+            "sha256": "832cb654d297ccb1fa91936e1090a0b65cd40cbf509e26d2968f92fb1fe8253b"
+          },
+          "weights": [
+            0.0,
+            3.0,
+            0.0
+          ],
+          "seed": 0,
+          "step": 644,
+          "mean_layer_norm": 0.2986815869808197,
+          "records": {
+            "config.json": {
+              "path": "vendor/loss_ablation/rowtypes/rt_read_only_s0/config.json",
+              "sha256": "025a2d0c0e598f6306ef195a30fbb71223d1605d721b54230bb72765d063f1e1"
+            },
+            "split_audit.json": {
+              "path": "vendor/loss_ablation/rowtypes/rt_read_only_s0/split_audit.json",
+              "sha256": "c9ecc3f03617831bb487d3fb308a829c56c9e2dc48d0a5266b17bbef52bc26ad"
+            },
+            "train_log.jsonl": {
+              "path": "vendor/loss_ablation/rowtypes/rt_read_only_s0/train_log.jsonl",
+              "sha256": "4d39afb83fcc9ba0a91e157c6cf5fae9b6ddf69c84f0fc46593ad1e8a84eb340"
+            },
+            "schedule.json": {
+              "path": "vendor/loss_ablation/rowtypes/rt_read_only_s0/schedule.json",
+              "sha256": "b959289b86a984274fb5397c94713d865b8e254fbe86f840fcdbcced3bc33995"
+            }
+          }
+        },
+        "simple2-ablation-rt-open-only-s0": {
+          "source": "direction/results/models/rt_open_only_s0/vectors.pt",
+          "direction": {
+            "path": "assets/vectors/simple2-ablation-rt-open-only-s0.pt",
+            "sha256": "7a3283c9b5af6d3ddbe24abf5393d159bb571c841c1587dd14263f0b970f90c8"
+          },
+          "weights": [
+            0.0,
+            0.0,
+            3.0
+          ],
+          "seed": 0,
+          "step": 644,
+          "mean_layer_norm": 0.2975865602493286,
+          "records": {
+            "config.json": {
+              "path": "vendor/loss_ablation/rowtypes/rt_open_only_s0/config.json",
+              "sha256": "d1fe08e57930eef6c93d8809a28801d6beb23d1754b95d42e9b3e319e9495631"
+            },
+            "split_audit.json": {
+              "path": "vendor/loss_ablation/rowtypes/rt_open_only_s0/split_audit.json",
+              "sha256": "c9ecc3f03617831bb487d3fb308a829c56c9e2dc48d0a5266b17bbef52bc26ad"
+            },
+            "train_log.jsonl": {
+              "path": "vendor/loss_ablation/rowtypes/rt_open_only_s0/train_log.jsonl",
+              "sha256": "c13a384aac69a1c061e43bb445310cb0a4409974e54c8292d562bf72ecb295ae"
+            },
+            "schedule.json": {
+              "path": "vendor/loss_ablation/rowtypes/rt_open_only_s0/schedule.json",
+              "sha256": "7667b518b5d198e12ffab4a9ee4f30ab928eb877673c5bd141ee6dfd29cd3c70"
+            }
+          }
+        }
+      }
+    },
+    "weights": {
+      "branch": "ablation-3-loss-weights",
+      "commit": "ad609e739d60c2800d404bcfe9e18fdf8f0d0ec0",
+      "hardware": "NVIDIA RTX A6000",
+      "training_manifest": {
+        "source": "handoff/ablations_4_5/manifest.json",
+        "sha256": "424ef0f4368fc41c28cc6dd57bb623fa4e4d1d0dfd9515ab99e5bc19e1658565"
+      },
+      "arms": {
+        "simple2-ablation-a3-r3-o3-s0": {
+          "source": "direction/results/models/a3_r3_o3_s0/vectors.pt",
+          "direction": {
+            "path": "assets/vectors/simple2-ablation-a3-r3-o3-s0.pt",
+            "sha256": "dec2ea74858c9f4add701b68f1ae512d6677043e92d370630f3d0f0f26bafac5"
+          },
+          "weights": [
+            1,
+            3.0,
+            3.0
+          ],
+          "seed": 0,
+          "step": 644,
+          "mean_layer_norm": 0.5217316150665283,
+          "records": {
+            "config.json": {
+              "path": "vendor/loss_ablation/weights/a3_r3_o3_s0/config.json",
+              "sha256": "cf23099ee88b8ec90504139a2d0d6c10987786c69221f8f2cad3846bd2b20d9f"
+            },
+            "split_audit.json": {
+              "path": "vendor/loss_ablation/weights/a3_r3_o3_s0/split_audit.json",
+              "sha256": "d81efeb4ba2795fa730b6626438f68c6e4745b46aac279e86ce6919de0b75476"
+            },
+            "train_log.jsonl": {
+              "path": "vendor/loss_ablation/weights/a3_r3_o3_s0/train_log.jsonl",
+              "sha256": "d81e2bcd65497c4d936b8d34fb2a6f0c5a9dbbb1e556c8428cd9133b9179ae9b"
+            }
+          }
+        },
+        "simple2-ablation-a3-r3-o1-s0": {
+          "source": "direction/results/models/a3_r3_o1_s0/vectors.pt",
+          "direction": {
+            "path": "assets/vectors/simple2-ablation-a3-r3-o1-s0.pt",
+            "sha256": "65fe08fc222b03dc95d0a37c2945411ff16200bfd20838abb6e0591909f3b3ef"
+          },
+          "weights": [
+            1,
+            3.0,
+            1.0
+          ],
+          "seed": 0,
+          "step": 644,
+          "mean_layer_norm": 0.5332573056221008,
+          "records": {
+            "config.json": {
+              "path": "vendor/loss_ablation/weights/a3_r3_o1_s0/config.json",
+              "sha256": "483fb889d02cf5d15d53a7f977b33f0edd5e6ab0b21e017f11691ef658cff97c"
+            },
+            "split_audit.json": {
+              "path": "vendor/loss_ablation/weights/a3_r3_o1_s0/split_audit.json",
+              "sha256": "d81efeb4ba2795fa730b6626438f68c6e4745b46aac279e86ce6919de0b75476"
+            },
+            "train_log.jsonl": {
+              "path": "vendor/loss_ablation/weights/a3_r3_o1_s0/train_log.jsonl",
+              "sha256": "f715d9794aa0503e2947e5e77691cb167b315f0f1c8268b162eb890aba834cea"
+            }
+          }
+        },
+        "simple2-ablation-a3-r6-o0.5-s0": {
+          "source": "direction/results/models/a3_r6_o0.5_s0/vectors.pt",
+          "direction": {
+            "path": "assets/vectors/simple2-ablation-a3-r6-o0.5-s0.pt",
+            "sha256": "559583cac06f03b66fcb7184fe599fcdfbe2a901c8e324a0b8d6be08df9abc06"
+          },
+          "weights": [
+            1,
+            6.0,
+            0.5
+          ],
+          "seed": 0,
+          "step": 644,
+          "mean_layer_norm": 0.4963234066963196,
+          "records": {
+            "config.json": {
+              "path": "vendor/loss_ablation/weights/a3_r6_o0.5_s0/config.json",
+              "sha256": "94cc8a95a4a45d2f91aa182df452606d532bb1b8cb98206555595e05fec3fcbd"
+            },
+            "split_audit.json": {
+              "path": "vendor/loss_ablation/weights/a3_r6_o0.5_s0/split_audit.json",
+              "sha256": "d81efeb4ba2795fa730b6626438f68c6e4745b46aac279e86ce6919de0b75476"
+            },
+            "train_log.jsonl": {
+              "path": "vendor/loss_ablation/weights/a3_r6_o0.5_s0/train_log.jsonl",
+              "sha256": "e4df59b100e984d9e95b69c20fc3a1fcce45674af12b010c3bc5d6bc00678c0b"
+            }
+          }
+        }
+      }
+    }
+  }
+}

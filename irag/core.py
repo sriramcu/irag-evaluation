@@ -3,6 +3,7 @@ import argparse, contextlib, fcntl, hashlib, itertools, json, os, pathlib, shuti
 from pathlib import Path
 import yaml
 from functools import lru_cache
+from .partition_limits import add_arguments, configure_plan, partition_groups, PartitionQueue
 ROOT=Path(__file__).resolve().parents[1]
 CONFIG=ROOT/'configs'
 DATA=ROOT/'assets/datasets'
@@ -69,7 +70,7 @@ def plan(args):
  suite={} if args.experiment else y(args.suite or 'main')
  if suite.get('pilot_only') and not pilot:raise ValueError('This suite requires --pilot')
  wanted=[ALIASES.get(args.experiment,args.experiment)] if args.experiment else suite['experiments']
- if 'nprm_v2' in wanted or 'cross_family' in wanted:
+ if 'nprm_v2' in wanted or 'cross_family' in wanted or args.suite=='loss_ablation_static':
   allowed={'gpu-a30-dchen','gpu-l40-dchen'}
   if args.partitions and set(parts)-allowed:raise ValueError('This experiment permits A30 and L40 only')
   parts=[p for p in parts if p in allowed]
@@ -221,7 +222,7 @@ def plan(args):
      probe={'marker_request':REQUEST} if joint and '_marker_' in cond else {}
      n=add(b,'inference',{**probe,'cell':cell,'dataset':ds,'method':method,'condition':cond,'floor':cfg['floor'],'ceiling':cfg['ceiling'],'selection':ix,'protocol':protocol,'_models':[model],'_directions':[cfg.get('directions',{}).get(cell,cell)] if method.startswith('dd_') or method=='mean_matched' else []},groups,'credibility',24)
      rows.append({'bench':b,'cell':cell,'dataset':ds,'method':method,'condition':cond,'node':n})
- return {'pilot':pilot,'cluster':cluster,'profile':hcfg,'partitions':parts,'nodes':list(nodes.values()),'rows':rows,'locked_models':locked,'strict_gpu':args.strict_gpu,'suite':args.suite or ('main' if not args.experiment else args.experiment)}
+ return configure_plan({'pilot':pilot,'cluster':cluster,'profile':hcfg,'partitions':parts,'nodes':list(nodes.values()),'rows':rows,'locked_models':locked,'strict_gpu':args.strict_gpu,'suite':args.suite or ('main' if not args.experiment else args.experiment)},args)
 
 def valid_attempt(p, node, dep_paths, strict=False):
  p=Path(p)
@@ -320,10 +321,12 @@ def array_batches(p,pending):
   mem='64G' if b=='adaptive_gcg' else '96G' if model in ('limo','counseling') else str(profile['memory'])
   # Keep environments and stages separate even when the Python executable happens to match.
   walltime=('00:15:00' if p['pilot'] else '01:00:00') if b in ('nprm_v2','cross_family') else str(profile['walltime'])
+  if p.get('suite')=='loss_ablation_static':
+   walltime='00:30:00' if p['pilot'] else '01:00:00'
   key=(n['env'],tuple(n['partitions']),cpus,mem,walltime,stage,
        tuple(sorted(set(ds))),n['id'] if n['id'] in producers else None)
   groups.setdefault(key,[]).extend((n,i) for i in missing)
- for key,entries in groups.items():
+ for key,entries in partition_groups(p,groups):
   for batch in chunks(entries,limit):yield key,batch
 
 def preview_array_counts(p):
@@ -336,7 +339,7 @@ def preview_array_counts(p):
 
 def submit_arrays(p,root,camp,snap):
  import shlex
- q=shlex.quote;profile=p['profile'];resolved={};jobs={};submitted=[]
+ q=shlex.quote;profile=p['profile'];resolved={};jobs={};submitted=[];queue=PartitionQueue(p)
  # Validate the entire dependency graph and array cap before submitting any job.
  layers=list(topological_layers(p['nodes']));array_limit(p)
  write(camp/'plan.json',p)
@@ -349,6 +352,7 @@ def submit_arrays(p,root,camp,snap):
     path,state,previous_jobs=allocate(node,deps,root,p['cluster'],True);resolved[nid]=path
     if node.get('require_cached') and state!='cached':raise RuntimeError('Evaluation-only suite cannot submit optimization')
     node.update(path=str(path),state=state,dependency_paths=deps)
+    if state=='active' and queue.caps:raise RuntimeError('Cannot guarantee partition caps with an already-active attempt: '+nid)
     if state in ('cached','active'):
      old=read(path/'manifest.json')
      if state=='cached' and old.get('source_hash')!=source_hash():print('WARNING: source differs; cache reused by manual POISON policy',path,flush=True)
@@ -370,16 +374,16 @@ def submit_arrays(p,root,camp,snap):
     write(manifest,{'plan':str(camp/'plan.json'),'entries':[{'node':n['id'],'shard':i} for n,i in batch]})
     py=str(Path(profile['python'][env]).expanduser())
     script.write_text('#!/bin/bash\nset -euo pipefail\nexport CUDA_MPS_PIPE_DIRECTORY="/tmp/irag_disabled_mps_${SLURM_JOB_ID}_${SLURM_ARRAY_TASK_ID:-0}"\n'+f'cd {q(str(snap))}\nexport PYTHONPATH={q(str(snap))}\nexport HF_HUB_OFFLINE=1\nexec {q(py)} -m irag.array_worker {q(str(manifest))} "$SLURM_ARRAY_TASK_ID"\n')
-    opts=['--partition='+','.join(parts),'--gres=gpu:1','--cpus-per-task='+str(cpus),'--mem='+mem,'--time='+walltime,'--job-name=irag-'+env+'-'+stage[:5],f'--output={camp}/%A_%a.out',f'--error={camp}/%A_%a.err',f'--array=0-{len(batch)-1}']
+    opts=['--partition='+','.join(parts),'--gres=gpu:1','--cpus-per-task='+str(cpus),'--mem='+mem,'--time='+walltime,'--job-name=irag-'+env+'-'+stage[:5],f'--output={camp}/%A_%a.out',f'--error={camp}/%A_%a.err']
     if any(n['identity']['bench'] in ('nprm_v2','cross_family') for n,_ in batch):opts+=['--ntasks=1']
-    if ds:opts+=['--dependency=afterok:'+':'.join(ds),'--kill-on-invalid-dep=yes']
-    job=sbatch(script,opts);submitted.append(job)
+    flags,queue_metadata=queue.options(parts,len(batch),ds);opts+=flags
+    job=sbatch(script,opts);submitted.append(job);queue.submitted(parts,job)
     # Persist each submission before proceeding, including nodes spanning several arrays.
     members={n['id']:n for n,_ in batch}
     for nid,node in members.items():
      js=jobs.setdefault(nid,[]);js.append(job);node['jobs']=list(js);node['job']=','.join(js)
      path=resolved[nid];m=read(path/'manifest.json');m.update(job=node['job'],jobs=list(js),git_head=p['git_head'],source_hash=source_hash());write(path/'manifest.json',m)
-    p.setdefault('arrays',[]).append({'job':job,'manifest':str(manifest),'tasks':len(batch),'dependencies':list(ds),'env':env,'stage':stage,'partitions':list(parts)})
+    p.setdefault('arrays',[]).append({'job':job,'manifest':str(manifest),'tasks':len(batch),'dependencies':list(ds),'env':env,'stage':stage,'partitions':list(parts),**queue_metadata})
     write(camp/'plan.json',p)
     print(f'array={job} env={env} stage={stage} tasks={len(batch)} configurations={len(members)} dependencies={len(ds)}',flush=True)
    write(camp/'plan.json',p)
@@ -484,7 +488,7 @@ def prefetch(offline):
 def main(argv=None):
  a=argparse.ArgumentParser();sub=a.add_subparsers(dest='command',required=True)
  for command in ('run','plan'):
-  s=sub.add_parser(command);g=s.add_mutually_exclusive_group();g.add_argument('--suite',default=None);g.add_argument('--experiment');s.add_argument('--pilot',action='store_true');s.add_argument('--hpc');s.add_argument('--partitions');s.add_argument('--strict-gpu',action='store_true')
+  s=sub.add_parser(command);g=s.add_mutually_exclusive_group();g.add_argument('--suite',default=None);g.add_argument('--experiment');s.add_argument('--pilot',action='store_true');s.add_argument('--hpc');s.add_argument('--partitions');s.add_argument('--strict-gpu',action='store_true');add_arguments(s)
  s=sub.add_parser('prefetch');s.add_argument('--offline',action='store_true')
  s=sub.add_parser('poison');s.add_argument('--experiment',required=True);s.add_argument('--stage');s.add_argument('--model');s.add_argument('--direction');s.add_argument('--beta',type=float);s.add_argument('--pilot',action='store_true');s.add_argument('--reason',default='manual invalidation');s.add_argument('--yes',action='store_true')
  s=sub.add_parser('report');s.add_argument('campaign',type=Path)
@@ -510,6 +514,7 @@ def main(argv=None):
  p=plan(args)
  print(f'{p["cluster"]} partitions={p["partitions"]} pilot={p["pilot"]} rows={len(p["rows"])} unique nodes={len(p["nodes"])} tasks={sum(len(n["tasks"]) for n in p["nodes"])}')
  if args.command=='plan':
+  if p.get('partition_caps'):print('Partition caps:',p['partition_caps'],'Predecessors:',p.get('partition_predecessors',{}))
   sizes=preview_array_counts(p)
   print(f'Fresh-cache GPU arrays={len(sizes)} (tasks={sum(sizes)}, max_array_tasks={array_limit(p)}); plus one CPU report job. Cache-required nodes excluded; actual submissions depend on cache and active jobs.')
   for n in p['nodes']:

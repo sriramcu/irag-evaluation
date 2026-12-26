@@ -7,7 +7,7 @@ from irag.benchmarks.adaptive_gcg.runner import gcg
 def main():
  started=time.monotonic()
  plan=read(sys.argv[1]);node=next(n for n in plan['nodes'] if n['id']==sys.argv[2]);i=int(sys.argv[3]);c=node['identity']['config'];path=Path(node['path']);ix=node['tasks'][i];b=node['identity']['bench'];stage=node['identity']['stage'];locked=plan['locked_models'];cache=Path(plan['output_root']).parent/'local_cache/meta'
- if b in ('nprm_v2','cross_family'):
+ if b in ('nprm_v2','cross_family') or plan.get('suite')=='loss_ablation_static':
   pipe=f"/tmp/irag_disabled_mps_{os.environ['SLURM_JOB_ID']}_{os.environ.get('SLURM_ARRAY_TASK_ID','0')}"
   if os.environ.get('CUDA_MPS_PIPE_DIRECTORY')!=pipe or os.path.exists(pipe):raise RuntimeError('Invalid MPS bypass')
   print('Verified MPS bypass before CUDA',pipe,flush=True)

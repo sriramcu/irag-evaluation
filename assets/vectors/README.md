@@ -31,3 +31,15 @@ revision used for his training checkpoint (v51). The stored `t` tensor
 is Gemma's effective direction (`u * scale`), so no additional scaling is applied.
 The configuration, training logs, scale, source paths and checksums are in
 [`vendor/cross_family/provenance.json`](../../vendor/cross_family/provenance.json).
+
+## Llama-3.1 loss ablations
+
+The seven `simple2-ablation-rt-*` directions are Tongmiao's seed-0 weight-zero
+arms from `ablation-row-types`. The three `simple2-ablation-a3-*` directions
+are Michelle's full recipe and selected reweightings from
+`ablation-3-loss-weights`. All are final-step 644 vectors for inline Instruct.
+Use each series' own full recipe as its matched baseline.
+
+[Training provenance and exact hashes](../../vendor/loss_ablation/provenance.json)
+and the [evaluation workflow](../../loss_ablation/README.md) record their
+training and evaluation checkpoints, schedules, and separate direction IDs.

@@ -5,6 +5,7 @@
 | 2026-12-19 | [0001 · Keep Silver semantic grades exploratory](0001-silver-semantic-grading.md) | Accepted |
 | 2026-12-23 | [0013 · Use Overleaf as the ACL draft](0013-overleaf-acl-draft.md) | Accepted |
 | 2026-12-25 | [0014 · Evaluate Qwen and Gemma on the main credibility experiments](0014-cross-family-main-scope.md) | Accepted |
+| 2026-12-25 | [0015 · Evaluate loss ablations in the ACL appendix](0015-loss-ablation-appendix.md) | Accepted |
 
 ## Historical decisions
 
