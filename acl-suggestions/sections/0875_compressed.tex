@@ -1,0 +1,40 @@
+\section{Compressed and Uniform Strengths}
+\label{sec:compressed}
+
+The standard mapping (Eq.~\ref{eq:cred}) discounts each passage relative to the top-scored one, so an inaccurate ranking can discount useful information more than misleading information. We therefore also evaluate a compressed mapping,
+\begin{equation}
+\beta'_i = 0.75+0.25\beta_i, \qquad i\in d_j,
+\label{eq:compressed}
+\end{equation}
+which raises the strength on every document and narrows the differences between them. For two passages scored 5 and 1, the standard map assigns strength $0$ to the first passage's tokens and $0.80$ to the second's; compression assigns $0.75$ and $0.95$. Question tokens receive zero intervention in both cases. As a control, \emph{uniform} strengths give every passage the per-prompt mean of the compressed strengths, matching the mean document strength while removing strength differences between documents. Table~\ref{tab:qa_compressed} reports both on the QA benchmarks of Section~\ref{sec:credqa}.
+
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+& \multicolumn{2}{c}{Llama-3.1-8B} & \multicolumn{2}{c}{Qwen3-8B} & \multicolumn{2}{c}{Gemma-3-4B} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Mapping & NQ & TriviaQA & NQ & TriviaQA & NQ & TriviaQA \\
+\midrule
+\multicolumn{7}{@{}l}{\emph{GPT-assigned scores, one to three false passages}} \\
+Standard & 29.2 / 41.9 & 61.6 / 70.4 & 26.9 / 40.1 & 59.1 / 68.2 & 26.0 / 37.2 & 52.4 / 61.5 \\
+Compressed & 34.0 / 45.9 & 64.2 / 72.5 & 27.7 / 40.5 & 59.7 / 67.8 & 22.1 / 34.0 & 49.2 / 58.1 \\
+Uniform & 32.0 / 43.9 & 61.8 / 69.9 & 26.8 / 39.4 & 58.6 / 66.5 & 18.6 / 28.9 & 41.4 / 49.7 \\
+\midrule
+\multicolumn{7}{@{}l}{\emph{Ideal scores, one false passage}} \\
+Standard & 36.0 / 49.4 & 65.0 / 74.6 & 33.7 / 47.2 & 63.9 / 73.4 & 32.0 / 43.9 & 59.7 / 68.7 \\
+Compressed & 36.0 / 46.4 & 66.7 / 75.1 & 29.7 / 42.4 & 61.8 / 70.1 & 28.3 / 39.8 & 56.3 / 65.5 \\
+Uniform & 30.0 / 41.7 & 62.8 / 70.8 & 26.0 / 38.8 & 59.6 / 67.5 & 21.7 / 31.7 & 45.1 / 53.7 \\
+\bottomrule
+\end{tabular}
+\caption{Credibility-aware QA (EM/F1, \%) for the learned direction under the standard, compressed and uniform strength mappings, on the prompts of Table~\ref{tab:qa}. Uniform matches the per-prompt mean of the compressed strengths.}
+\label{tab:qa_compressed}
+\end{table*}
+
+\paragraph{QA accuracy.} With GPT-assigned scores, compression improves Llama's exact match from 29.2\% to 34.0\% on Natural Questions and from 61.6\% to 64.2\% on TriviaQA. Qwen's gold EM changes little, while its fabricated-answer exact matches decrease on both datasets. Gemma's gold EM decreases under compression. With ideal scores, exact matches to the designated fabricated answer increase on both datasets for all three models. Since compression narrows the strength differences, we suspect it moderates the effects of unreliable GPT rankings while weakening the preference induced by correct rankings, so its effect on gold accuracy depends on the model and the ranking quality. Uniform strengths give lower EM than compression for every model, dataset and scoring condition, which suggests that strength differences between passages contribute beyond the mean strength.
+
+\paragraph{Low-scored evidence.} Compression also keeps more of a low-scored true passage's benefit (Section~\ref{sec:credqa}): on Llama it raises retention from 34\%/54\% to 72\%/81\% on NQ/TriviaQA, for Qwen from 73\%/87\% to 75\%/94\%, and for Gemma from 32\%/51\% to 70\%/77\% (Table~\ref{tab:retention}).
+
+Because compression changes both the mean strength and the differences between passages, these comparisons do not separate the two. Appendix~\ref{sec:nprm} varies them independently, and Appendix~\ref{sec:credibility_extra} reports the competing-answer comparisons.

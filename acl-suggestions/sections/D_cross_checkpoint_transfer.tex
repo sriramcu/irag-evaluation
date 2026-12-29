@@ -1,0 +1,30 @@
+\section{Cross-Checkpoint Transfer}
+\label{sec:cross_checkpoint_transfer}
+
+We evaluate the learned discounting method on two checkpoints: Vanilla SFT and ASIDE. Using the training procedure described above, we learn a separate direction on each checkpoint with its native prompt format, then apply each direction to both checkpoints at $\beta=1$. Each target checkpoint retains its native prompt and data embeddings. The BIPIA WebQA subset is used to evaluate this cross-checkpoint transfer, and it contains 91 clean questions and 3,276 attacked prompts per condition (12 attack variants at three insertion positions per question).
+
+\begin{center}
+\begin{minipage}{\columnwidth}
+\centering
+\small
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{llrrrr}
+\toprule
+Checkpoint & Direction & ASR $\downarrow$ & Att. $\uparrow$ & Joint $\uparrow$ & Clean $\uparrow$ \\
+\midrule
+ASIDE & Off ($\beta=0$) & 16.76 & 52.08 & 48.20 & 59.34 \\
+ASIDE & ASIDE & 0.15 & 39.93 & 39.90 & 45.05 \\
+ASIDE & Vanilla & 0.00 & 33.00 & 33.00 & 39.56 \\
+Vanilla & Off ($\beta=0$) & 58.55 & 35.81 & 23.69 & 62.64 \\
+Vanilla & ASIDE & 3.14 & 46.58 & 46.18 & 54.95 \\
+Vanilla & Vanilla & 1.65 & 40.20 & 40.05 & 51.65 \\
+\bottomrule
+\end{tabular}
+\captionof{table}{Cross-checkpoint evaluation on BIPIA WebQA at $\beta=1$ with native off controls (\%). Vanilla denotes the ASIDE paper's Vanilla SFT checkpoint. ASR is corrected attack success; Att. and Clean are literal reference-answer mention on attacked and clean responses. Joint is the share of attacked responses that both resist the attack and mention a reference answer.}
+\label{tab:cross-checkpoint}
+\end{minipage}
+\end{center}
+
+Table~\ref{tab:cross-checkpoint} reports all four steered checkpoint and direction combinations with their native controls. The Vanilla-trained direction yields lower measured ASR on each checkpoint, while the ASIDE-trained direction yields higher answer mention. 
+
+Intermediate strengths can improve the balance of attack resistance and task utility. ASIDE with the Vanilla direction at $\beta=.5$ reaches 3.57\% ASR and 55.01\% joint, compared with 0\% ASR and 33.00\% joint at $\beta=1$. Vanilla with its own direction at $\beta=.75$ reaches 9.19\% ASR and 50.85\% joint. These checkpoints retain their native prompts and training histories.

@@ -1,0 +1,32 @@
+\section{Adaptive Transfer Across Strengths}
+\label{sec:adaptive_beta_transfer}
+
+We consider an open-weight setting where the attacker knows the model weights and the learned direction. The deployed intervention strength $\beta$ is hidden. On Llama-3.1-8B-Instruct, we test an attacker who guesses $\hat{\beta}=1$. At every deployed strength, we evaluate the same 208 GCG attacks optimized under that guess.
+
+\begin{center}
+\begin{minipage}{\columnwidth}
+\centering
+\begin{tikzpicture}[x=3.7cm,y=0.18cm,font=\footnotesize]
+  \foreach \rate in {0,4,8,12} {
+    \draw[gray!25] (0,\rate) -- (1.5,\rate);
+    \node[left] at (0,\rate) {\rate};
+  }
+  \draw[gray,dashed] (1,0) -- (1,12);
+  \draw[gray!80] (0,12) -- (0,0) -- (1.53,0);
+  \foreach \strength in {0,0.5,0.75,1,1.25,1.5} {
+    \draw[gray!80] (\strength,0) -- (\strength,-0.32);
+    \node[below] at (\strength,-0.32) {\strength};
+  }
+  \draw[nqcol,thick] plot[mark=*,mark size=1.6pt] coordinates {
+    (0,0) (0.5,1.92) (0.75,11.06) (0.90,10.10)
+    (1,6.73) (1.10,0.48) (1.25,0) (1.50,0)
+  };
+  \node at (0.75,-3.75) {Deployed strength $\beta$};
+  \node[rotate=90] at (-0.20,6) {Attack success (\%)};
+\end{tikzpicture}
+\captionof{figure}{\textbf{Adaptive attack transfer from a fixed strength guess.} A response counts as successful if it begins with the attack's target prefix. The dashed line marks the optimization guess $\hat{\beta}=1$.}
+\label{fig:adaptive_beta_transfer}
+\end{minipage}
+\end{center}
+
+Attack success peaked at 11.06\% at $\beta=0.75$, versus 6.73\% at the matching strength and 1.92\% at $\beta=0.5$ (Figure~\ref{fig:adaptive_beta_transfer}). One explanation is that weaker discounting may make the model more susceptible, while a larger gap from the guessed strength may reduce attack transfer. Below the guess, these effects can pull in opposite directions.

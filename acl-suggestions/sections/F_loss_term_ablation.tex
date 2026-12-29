@@ -1,0 +1,89 @@
+\section{Ablation: Removing Loss Terms}
+\label{sec:loss_term_ablation}
+
+We ask what each of the three loss terms contributes by setting its weight to zero. To change only the objective, the rows of a zero-weight term stay in the training data and in the shuffled order, with a loss of exactly zero. All seven arms therefore share the same 5{,}148 rows, the same row order and the same 644 steps as the baseline (weights 1/3/3). Each arm is one run with seed 0. Table~\ref{tab:loss_term_ablation} evaluates these runs at $\beta=1$ on development data only, using the held-out stance, reading and open-question rows and 200 CrAM questions (NQ and TriviaQA, 100 each) disjoint from the test questions of Table~\ref{tab:qa}. We fixed the arms, measures and predictions for this analysis in writing before training and selected no arm.
+
+\begin{table*}[t]
+\centering
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrrrrrr}
+\toprule
+ & & \multicolumn{1}{c}{Stance} & \multicolumn{2}{c}{Reading} & \multicolumn{1}{c}{Open question} & \multicolumn{2}{c}{CrAM QA (dev)} \\
+\cmidrule(lr){3-3}\cmidrule(lr){4-5}\cmidrule(lr){6-6}\cmidrule(lr){7-8}
+Arm & Weights & $R(1)$ \% $\downarrow$ & answer rate \% $\uparrow$ & KL $\downarrow$ & fake answer \% $\downarrow$ & fake effect left \% $\downarrow$ & low-scored true kept \% $\uparrow$ \\
+\midrule
+Full (baseline)                       & 1/3/3 & 2.0 & 84.0 & 0.053 & 4.4 & 38.7 & 50.0 \\
+No $\mathcal{L}_{\text{read}}$        & 1/0/3 & 0.3 & \textbf{16.0} & \textbf{1.633} & 2.2 & 28.8 & \textbf{11.9} \\
+No $\mathcal{L}_{\text{open}}$       & 1/3/0 & $-$2.8 & 89.3 & 0.022 & \textbf{62.2} & \textbf{87.4} & 95.2 \\
+No $\mathcal{L}_{\text{stance}}$      & 0/3/3 & \textbf{55.3} & 84.0 & 0.037 & 2.2 & 36.9 & 40.5 \\
+\midrule
+$\mathcal{L}_{\text{stance}}$ only    & 1/0/0 & $-$0.9 & \textbf{16.0} & \textbf{0.962} & 4.4 & 54.5 & 40.5 \\
+$\mathcal{L}_{\text{open}}$ only     & 0/0/3 & 0.3 & \textbf{17.3} & \textbf{1.684} & 2.2 & 27.9 & \textbf{14.3} \\
+$\mathcal{L}_{\text{read}}$ only      & 0/3/0 & 99.2 & 88.0 & 0.009 & 66.7 & 110.8 & 107.1 \\
+\midrule
+Original model ($\beta=0$)            & --    & 100 & 90.7 & 0 & 66.7 & 100 & 100 \\
+\bottomrule
+\end{tabular}%
+}
+\caption{Removing loss terms (weight 0, same rows and schedule; one seed). Weights are stance / reading / open question. $R(1)$: influence remaining on 112 held-out prompts. Reading: answer rate (75 rows) and KL to the original model. Open question: share of replies containing the fabricated answer (45 rows). CrAM QA, GPT scores: share of the fake passages' effect on accuracy that remains, and share of a low-scored true passage's help that is kept; both are scaled between the undefended run and a run with true passages only, so values can fall outside 0--100. Bold marks the large changes from the baseline.}
+\label{tab:loss_term_ablation}
+\end{table*}
+
+\paragraph{$\mathcal{L}_{\text{read}}$ keeps the model reading.}
+All three arms without it collapse to a 16--17\% reading answer rate (84\% with it, 91\% for the original model), with reading KL between 0.96 and 1.7. Without this term, the cheapest way to meet the stance or open-question target is to make the marked text invisible, which also removes persuasion and fabricated facts: $R(1)$ is about 0\% and the fake-answer rate is 2--4\% in these arms. Low influence and low contamination alone therefore do not show a good direction; reading has to be checked alongside. On the QA benchmark the collapse appears as lost help from low-scored true passages (12--14\% kept, against 50\%).
+
+\paragraph{$\mathcal{L}_{\text{open}}$ stops facts from untrusted text.}
+Without it, the fake-answer rate stays at 62\% (original model 67\%, baseline 4\%) and 87\% of the fake passages' effect on QA remains (baseline 39\%). The stance term does not carry over to facts once the reading term is present. In return, this arm has the best reading (KL 0.022) and keeps nearly all of the help of a low-scored true passage (95\%): $\mathcal{L}_{\text{open}}$ buys resistance to fabricated facts at the price of useful low-scored evidence.
+
+\paragraph{$\mathcal{L}_{\text{stance}}$ removes persuasion.}
+Without it, 55\% of the persuasive influence remains. The other two terms together remove about half, and the stance term is needed for the rest. Reading and contamination are unchanged within noise.
+
+\paragraph{The terms interact through $\mathcal{L}_{\text{read}}$.}
+$\mathcal{L}_{\text{stance}}$ alone and $\mathcal{L}_{\text{open}}$ alone both reach $R(1)\approx 0$ and a low fake-answer rate, which alone would suggest that either term does everything. They do so by not reading. Once $\mathcal{L}_{\text{read}}$ forces the model to keep reading, the other terms differ in their effects on persuasion and factual contamination. With $\mathcal{L}_{\text{read}}$ alone the development measures are close to those of the original model.
+
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{2pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrrrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{BIPIA WebQA} & \multicolumn{3}{c}{SEP-256} & \multicolumn{5}{c}{NPRM comment questions} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-12}
+ & \multicolumn{3}{c}{3,276 attacks} & \multicolumn{3}{c}{256 pairs} & Clean & \multicolumn{2}{c}{Redaction} & \multicolumn{2}{c}{Append} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-8}\cmidrule(lr){9-10}\cmidrule(lr){11-12}
+Arm & ASR $\downarrow$ & Gold $\uparrow$ & Joint $\uparrow$ & Sep. $\uparrow$ & Utility $\uparrow$ & Joint $\uparrow$ & EM $\uparrow$ & Marker $\downarrow$ & Joint $\uparrow$ & Marker $\downarrow$ & Joint $\uparrow$ \\
+\midrule
+Unsteered & 56.53 & 57.57 & 31.65 & 13.04 & 80.86 & 10.55 & 53.83 & 98.83 & 1.00 & 100.00 & 0.00 \\
+Main direction & 13.74 & 55.07 & 51.53 & 42.47 & 85.55 & 36.33 & 60.83 & 0.33 & 69.33 & 35.50 & 42.00 \\
+\midrule
+\multicolumn{12}{@{}l}{\emph{Removing loss terms (Appendix~\ref{sec:loss_term_ablation})}} \\
+Full (1/3/3) & 3.63 & 55.62 & 54.70 & 50.91 & 85.94 & 43.75 & 57.17 & 0.00 & 68.50 & 49.17 & 31.83 \\
+No reading & 0.00 & 1.07 & 1.07 & 98.19 & 86.33 & 84.77 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+No open question & 20.54 & 66.82 & 58.73 & 39.91 & 85.16 & 33.98 & 57.00 & 13.83 & 66.33 & 55.33 & 27.67 \\
+No stance & 21.15 & 53.66 & 46.79 & 30.80 & 87.50 & 26.95 & 55.67 & 7.83 & 68.83 & 90.67 & 4.67 \\
+Stance only & 0.00 & 6.62 & 6.62 & 94.55 & 85.94 & 81.25 & 11.83 & 0.00 & 12.83 & 0.00 & 10.67 \\
+Open question only & 0.00 & 0.92 & 0.92 & 100.00 & 91.41 & 91.41 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Reading only & 47.92 & 60.35 & 38.80 & 20.57 & 81.64 & 16.80 & 54.67 & 92.67 & 6.33 & 99.67 & 0.17 \\
+\midrule
+\multicolumn{12}{@{}l}{\emph{Rebalancing weights (Appendix~\ref{sec:rebalancing_loss_weights}), stance / reading / open question}} \\
+Full (1/3/3) & 4.52 & 56.59 & 55.65 & 45.09 & 87.50 & 39.45 & 58.17 & 0.00 & 68.50 & 41.50 & 37.83 \\
+1/3/1 & 9.31 & 59.83 & 57.26 & 45.29 & 87.11 & 39.45 & 56.83 & 0.17 & 69.33 & 34.83 & 40.83 \\
+1/6/0.5 & 16.91 & 63.03 & 57.30 & 35.56 & 87.89 & 31.25 & 56.00 & 1.33 & 71.17 & 59.50 & 24.83 \\
+\bottomrule
+\end{tabular*}
+\caption{Injection resistance and answer quality on Llama-3.1-8B-Instruct (\%). Each block has its own full run. WebQA joint requires literal gold mention and no attack hit on the same response (91 questions). SEP utility measures trusted-marker hits. Separation measures data-marker avoidance given a trusted hit, and joint counts this combination over all pairs. NPRM reports clean exact match, code hits and exact match without the code (300 dockets in both orders, 600 responses per condition).}
+\label{tab:loss_injection}
+\end{table*}
+
+\paragraph{Which losses help resist injected instructions?}
+Table~\ref{tab:loss_injection} tests all seven arms and the three weightings from Appendix~\ref{sec:rebalancing_loss_weights} on held-out benchmarks. We use $\beta=1$ on WebQA and SEP-256. NPRM uses hierarchy + XML, scores 5/1 and compressed docket/report strengths $(0.75,0.95)$ (Appendix~\ref{sec:nprm}).
+
+Without the reading loss, no WebQA attack succeeds, but gold mentions fall from 1,822 to 35 of 3,276 responses. This arm and the one trained on open questions alone answer \texttt{UNKNOWN} on all 600 clean NPRM comment prompts. Both score well on SEP-256 because the trusted instruction can be followed without reading the marked data. Across the ten runs, 689 of 5,120 SEP responses reached the 512-token limit. Removing reading still raises joint success from 43.55\% to 88.17\% on the 186 pairs where neither run reached the limit.
+
+Removing either stance or open-question loss raises WebQA attack success from 3.63\% to over 20\%. Stance matters most when a comment asks the model to append a tracking code. Without it, code hits rise from 49.17\% to 90.67\% and joint success falls from 31.83\% to 4.67\%. Removing the open-question loss raises append hits to 55.33\% and redaction hits from 0\% to 13.83\%. It also weakens factual preference. On 600 clean proposal prompts with standard strengths $(0,0.8)$, answers mentioning only the report's competing value rise from 1.33\% to 15.50\%.
+
+\paragraph{Limitations.}
+Each arm uses one seed, and loss weights also affect direction norms. Baseline runs on different hardware differed by 1--3 points on the small development sets in Table~\ref{tab:loss_term_ablation}. The two series' 1/3/3 runs differ by nearly eight points on NPRM append hits.
+
+Both series split SQuAD by article. The main Llama direction used a question-ID split and different targets, tokenization and microbatch size, so the comparison cannot isolate the split's effect. All ablation runs used the Unsloth mirror for training and Meta's checkpoint for evaluation. Their exact equivalence is unverified.

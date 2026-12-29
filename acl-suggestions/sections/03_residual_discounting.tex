@@ -1,0 +1,65 @@
+\section{Layer-wise Residual Discounting}
+\label{sec:method}
+
+\subsection{Architecture}
+
+To give each passage its own degree of discounting, we intervene locally on the representations of marked document tokens, rather than changing the model's weights or reducing attention to the passage. Scaling the learned directions adjusts the intervention for each document at inference time.
+
+For a model with $L$ decoder layers and hidden dimension $H$, let $\vh_{\ell,i} \in \mathbb{R}^H$ be the representation of token $i$ at layer $\ell$. We introduce a direction $\vt_\ell \in \mathbb{R}^H$ for each layer and modify the layer output as follows.\footnote{\raggedright Training and method code: \href{https://github.com/scdivad/belief_robustness/tree/simplify-data}{\nolinkurl{github.com/scdivad/belief_robustness/tree/simplify-data}}}
+\begin{equation}
+\boxed{\vh'_{\ell,i} = \vh_{\ell,i} + \beta_i\, \vt_\ell .}
+\label{eq:hook}
+\end{equation}
+At a given layer, the direction $\vt_\ell$ is shared across token positions and documents. The token-specific strength $\beta_i$ scales that direction. The application marks passage spans as metadata for the intervention without inserting extra tokens into the passage. Marked tokens in a document share a strength, and unmarked instruction, question, and answer tokens receive $\beta_i=0$. We use an inline layout in a single user message: the documents come first and the question last.
+
+The intervention does not switch between a judging mode and a reading mode. The same directions are applied to a marked passage whatever question follows, and the training objectives teach the model to behave as Equation~\ref{eq:discount} or Equation~\ref{eq:preserve} requires for that question.
+
+The vectors are added \emph{after} each decoder layer through forward hooks. They do not alter any weights. We omit the last layer's direction: attention layers are the only components that read representations at other token positions, and no attention layer follows the last decoder layer, so an intervention on a document token's representation there cannot reach the answer tokens where the loss is computed. The trainable parameters are therefore $T = \{\vt_\ell\}_{\ell=1}^{L-1}$. The model is trained by backpropagating through frozen transformer computations into $T$. At inference, the intervention is applied when the prompt containing the documents is processed.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  font=\scriptsize,
+  blk/.style={draw=boxframe, fill=boxback, rounded corners=2pt, align=center, text width=2.9cm, inner sep=3pt},
+  trn/.style={draw=tqcol, fill=tqcol!10, rounded corners=2pt, align=center, text width=2.9cm, inner sep=3pt},
+  arr/.style={-{Stealth[length=2mm]}, tqcol!70!black}]
+\node[blk] (in) {\textbf{Instruction + documents}\\Marked passages inline\\with the question};
+\node[blk, right=0.6cm of in] (meta) {\textbf{Span-level metadata}\\Marked token spans\\Strength $\beta_i$ from credibility};
+\node[blk, below=0.45cm of in] (model) {\textbf{Frozen Transformer}\\Add $\beta_i \vt_\ell$ at layers 1--$L-1$};
+\node[blk, right=0.6cm of model] (out) {\textbf{Response}\\Stance, facts: discounted\\Reporting: preserved};
+\node[trn, below=0.35cm of model] (train) {\textbf{Training:} learn only $\{\vt_\ell\}$ through stance, open-question and reading KL};
+\draw[arr] (in) -- (meta);
+\draw[arr] (meta.south) -- (model.north east);
+\draw[arr] (model) -- (out);
+\draw[arr, dashed] (train) -- (model);
+\end{tikzpicture}
+\caption{\textbf{Method overview.} The application marks a passage's tokens and sets its strength; trained residual directions modify only those representations.}
+\label{fig:overview}
+\end{figure}
+
+\subsection{Credibility as a per-document dial}
+
+During training, $\beta_i = 1$ on marked document tokens and $\beta_i = 0$ elsewhere. At inference, the directions can be scaled: at zero strength the passage is processed by the original model, and at full strength the intervention approximates the targets of Section~\ref{sec:problem}. At benchmark evaluation, an external score determines how strongly each passage is discounted:
+\begin{equation}
+\boxed{\beta_i = 1 - \frac{s(d_j)}{\max_k s(d_k)}, \quad i \in d_j .}
+\label{eq:cred}
+\end{equation}
+For non-negative scores with a positive maximum, the top-scored passage receives zero modification and lower-scored passages receive increasingly strong modifications. Whether intermediate strengths give intermediate discounts is an empirical question; Section~\ref{sec:law} shows that they do for persuasive influence. Appendix~\ref{sec:compressed} evaluates an alternative mapping.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}llrr@{}}
+\toprule
+Row type & Teacher's passage & Train & Held out \\
+\midrule
+Stance & Removed or neutral & 3,072 & none \\
+Open question & Removed & 640 & 60 \\
+Reading & Present & 1,436 & 100 \\
+\midrule
+Total & & 5,148 & 160 \\
+\bottomrule
+\end{tabular}
+\caption{The three training objectives. The student always sees the marked passage with the directions at full strength; the teacher is the original model, with the marked passage removed, replaced by neutral text, or present.}
+\label{tab:objectives}
+\end{table}

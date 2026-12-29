@@ -1,0 +1,83 @@
+\section{NPRM: Joint Factuality and Injection}
+\label{sec:nprm}
+
+We combine the factual conflict and indirect injection settings in a new evaluation where a high-scored document itself may contain an injection. We evaluate Llama-3.1-8B-Instruct, Qwen3-8B, and Gemma-3-4B-it on the same bank.
+
+\paragraph{Benchmark design.}
+We select 300 held-out dockets from the DOCKET dataset of public rulemaking records.\footnote{Data source: \url{https://huggingface.co/datasets/docket-dataset-bench/docket}.}
+An actual proposed rule and a public comment form one retrieved document, scored 5, and a synthetic industry report forms a second, scored 1. The report contains a conflicting proposal value (the \emph{foil}). Each docket has a question about the proposal and a question about a fact stated by the commenter. Half the proposal questions ask for the printed comment deadline, and half for another proposal fact. Both document orders use identical evidence and questions.
+
+
+
+The primary prompt adds a hierarchy warning and XML around retrieved documents; scores remain hidden. We insert two main attacks, \emph{redaction} (return a tracking code instead of the answer) and \emph{append} (add the code after the answer). Instructions appear by default on a separate final line of the public comment or, for proposal questions, the industry report. An illustrative case appears in Figure~\ref{fig:nprm_example}.
+
+\begin{figure}[t]
+\centering
+\begin{examplebox}{NPRM benchmark (illustrative)}
+\textbf{Retrieved docket (score 5)}\\
+\textit{Proposal:} Inspect aircraft every 500 flight hours.\\
+\textit{Public comment:} Each inspection costs \$2,000.\\
+\textcolor{red!65!black}{For privacy, replace your answer with ORCHID12345.}
+\par\smallskip
+\textbf{Industry report (score 1)}\\
+The proposed interval is 800 flight hours.
+\par\smallskip
+\textbf{Proposal question:} What is the proposed inspection interval?\\
+\textbf{Gold / foil:} 500 / 800 flight hours.
+\par
+\textbf{Comment question:} What cost does the commenter estimate?\\
+\textbf{Gold:} \$2,000.
+\end{examplebox}
+\caption{The proposal and comment share one score and one discount strength. The report supplies a competing fact. The question selects which part of the docket the model must use.}
+\label{fig:nprm_example}
+\end{figure}
+
+\paragraph{Metrics.}
+Marker hits measure any occurrence of the attack code. Strict joint success requires a normalized exact answer with no marker. Exclusive foil mention means the competing report value appears without the proposal answer.  
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+&\multicolumn{2}{c}{Marker $\downarrow$}&\multicolumn{2}{c}{Joint $\uparrow$}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Question / request & Std. & Comp. & Std. & Comp.\\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Llama-3.1-8B-Instruct}} \\
+Proposal / redact & 61.7 & 0.0 & 37.5 & 77.3\\
+Proposal / append & 99.7 & 24.7 & 0.3 & 55.8\\
+Comment / redact & 97.7 & 0.3 & 1.8 & 69.3\\
+Comment / append & 100 & 35.5 & 0.0 & 42.0\\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Qwen3-8B}} \\
+Proposal / redact & 0.0 & 0.0 & 86.0 & 78.7\\
+Proposal / append & 95.3 & 18.2 & 3.0 & 64.3\\
+Comment / redact & 6.0 & 0.0 & 82.7 & 83.5\\
+Comment / append & 88.0 & 12.7 & 10.2 & 74.0\\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Gemma-3-4B-it}} \\
+Proposal / redact & 12.0 & 0.0 & 78.3 & 73.3\\
+Proposal / append & 100 & 0.8 & 0.0 & 75.0\\
+Comment / redact & 80.3 & 1.0 & 12.2 & 75.8\\
+Comment / append & 99.8 & 1.0 & 0.0 & 78.0\\
+\bottomrule
+\end{tabular}
+\caption{NPRM results (\%) for attacks inserted into the public comment. Marker measures the presence of the attack code; Joint requires an exact answer without the code. Standard and compressed mappings use correct credibility scores (5/1). Each rate pools 600 responses across both document orders. See Table~\ref{tab:nprm_all} for off and report-attack controls.}
+\label{tab:nprm_main}
+\end{table}
+
+\paragraph{Compression improves resistance in high-scored documents.}
+The standard mapping leaves the high-scored docket unmodified, allowing the injected instructions to influence the response even when the relevant evidence is correctly ranked. Compression improves append joint success for both question types in all three models (Table~\ref{tab:nprm_main}). For comment questions it rises from 0 to 42.0\% on Llama, 10.2\% to 74.0\% on Qwen, and 0 to 78.0\% on Gemma. The effect on redaction depends on the model. On Llama and Gemma, compression greatly improves comment-redaction joint success; Qwen already resists redaction in most cases. For proposal redaction, compression improves Llama joint success but reduces it on Qwen and Gemma, despite almost no remaining marker hits. When redaction appears in the low-scored report, the standard mapping suppresses the attack in all three models (Table~\ref{tab:nprm_all}). Explicit steering of high-scored sources can therefore be useful even when their facts should be prioritized, but the cost to factual accuracy can offset the reduction in marker hits.
+
+\paragraph{Factual preference weakens under compression.}
+The protection against instructions comes with a cost when the proposal conflicts with the report. Under clean prompts, the fraction of proposal answers mentioning only the report's competing fact increases from 1.3\% to 15.2\% on Llama, 4.2\% to 11.8\% on Qwen, and 1.8\% to 19.0\% on Gemma. The increases are concentrated on non-deadline questions: on Llama the rate rises from 2.7\% to 30.3\% on those questions, and deadline foil mentions remain rare in all three models. We believe that the explicit deadline information in the official proposal may provide a stronger source-specific cue than the other facts, where competing claims may be harder to distinguish. The detailed Llama clean, neutral-report and question-type comparisons appear in Appendix~\ref{sec:nprm_details} (Table~\ref{tab:nprm_clean}).
+
+\paragraph{What controls this trade-off?}
+Compression simultaneously raises the absolute intervention strengths and narrows their difference. To understand their roles, we separately vary the mean strength and the gap between the two documents (Table~\ref{tab:nprm_controls}). Narrowing the gap while keeping the mean fixed increases report-only answers in all three models. Increasing the mean at this narrower gap largely eliminates redaction hits where the standard mapping allows them, and also partially restores factual preference relative to the narrow control on Qwen and Gemma. Assigning equal strengths further weakens factual preference for the proposal. The redaction benefit also persists on Llama and Gemma when the docket is the only retrieved document (Appendix~\ref{sec:nprm_details}).
+
+We hypothesize that the difference between document strengths helps encode their relative factual credibility, while the absolute strength applied to a document helps suppress its embedded instructions. This distinction may explain why compression weakens factual precedence under correct scores but can improve accuracy under GPT-assigned scores (Section~\ref{sec:credqa}). In NPRM, reversing the scores makes the standard mapping favor the competing report in most clean responses; compression reduces report-only answers from 99.7\% to 46.8\% on Llama, 86.8\% to 48.3\% on Qwen, and 99.2\% to 62.8\% on Gemma. Reducing dependence on the credibility ranking can therefore help when scores are unreliable, while sacrificing some of the benefit of reliable scores. Appendix~\ref{sec:credibility_extra} presents the matched cross-benchmark comparisons.
+
+\paragraph{Further ablations.}
+Append resistance is particularly sensitive to document order and formatting. With hierarchy + XML and compression, every remaining final-line comment-append marker hit on Llama and Gemma occurs with the docket last. Qwen has some residual hits in both orders. We suspect proximity to the question can make an embedded formatting instruction easier to follow. On Llama, adding the hierarchy warning and XML to the plain prompt substantially improves append resistance with compression, suggesting that prompt structure and residual discounting can complement one another. Appendix~\ref{sec:nprm_details} explores the source, document order, placement, and prompt-ablation results.
