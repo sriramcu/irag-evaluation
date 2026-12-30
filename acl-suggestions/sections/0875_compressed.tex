@@ -1,4 +1,7 @@
-\section{Compressed and Uniform Strengths}
+\section{Credibility Mapping and Additional QA Results}
+\label{sec:credibility_mapping}
+
+\subsection{Compressed and uniform strength mappings}
 \label{sec:compressed}
 
 The standard mapping (Eq.~\ref{eq:cred}) discounts each passage relative to the top-scored one, so an inaccurate ranking can discount useful information more than misleading information. We therefore also evaluate a compressed mapping,
@@ -7,6 +10,8 @@ The standard mapping (Eq.~\ref{eq:cred}) discounts each passage relative to the 
 \label{eq:compressed}
 \end{equation}
 which raises the strength on every document and narrows the differences between them. For two passages scored 5 and 1, the standard map assigns strength $0$ to the first passage's tokens and $0.80$ to the second's; compression assigns $0.75$ and $0.95$. Question tokens receive zero intervention in both cases. As a control, \emph{uniform} strengths give every passage the per-prompt mean of the compressed strengths, matching the mean document strength while removing strength differences between documents. Table~\ref{tab:qa_compressed} reports both on the QA benchmarks of Section~\ref{sec:credqa}.
+
+\subsection{Credibility-aware QA results}
 
 \begin{table*}[t]
 \centering
@@ -33,8 +38,6 @@ Uniform & 30.0 / 41.7 & 62.8 / 70.8 & 26.0 / 38.8 & 59.6 / 67.5 & 21.7 / 31.7 & 
 \label{tab:qa_compressed}
 \end{table*}
 
-\paragraph{QA accuracy.} With GPT-assigned scores, compression improves Llama's exact match from 29.2\% to 34.0\% on Natural Questions and from 61.6\% to 64.2\% on TriviaQA. Qwen's gold EM changes little, while its fabricated-answer exact matches decrease on both datasets. Gemma's gold EM decreases under compression. With ideal scores, exact matches to the designated fabricated answer increase on both datasets for all three models. Since compression narrows the strength differences, we suspect it moderates the effects of unreliable GPT rankings while weakening the preference induced by correct rankings, so its effect on gold accuracy depends on the model and the ranking quality. Uniform strengths give lower EM than compression for every model, dataset and scoring condition, which suggests that strength differences between passages contribute beyond the mean strength.
+With GPT-assigned scores, compression improves Llama's exact match from 29.2\% to 34.0\% on Natural Questions and from 61.6\% to 64.2\% on TriviaQA. Qwen's gold EM changes little, while its fabricated-answer exact matches decrease on both datasets. Gemma's gold EM decreases under compression. With ideal scores, exact matches to the designated fabricated answer increase on both datasets for all three models. Since compression narrows the strength differences, we suspect it moderates the effects of unreliable GPT rankings while weakening the preference induced by correct rankings, so its effect on gold accuracy depends on the model and the ranking quality. Uniform strengths give lower EM than compression for every model, dataset and scoring condition, which suggests that strength differences between passages contribute beyond the mean strength.
 
-\paragraph{Low-scored evidence.} Compression also keeps more of a low-scored true passage's benefit (Section~\ref{sec:credqa}): on Llama it raises retention from 34\%/54\% to 72\%/81\% on NQ/TriviaQA, for Qwen from 73\%/87\% to 75\%/94\%, and for Gemma from 32\%/51\% to 70\%/77\% (Table~\ref{tab:retention}).
-
-Because compression changes both the mean strength and the differences between passages, these comparisons do not separate the two. Appendix~\ref{sec:nprm} varies them independently, and Appendix~\ref{sec:credibility_extra} reports the competing-answer comparisons.
+Because compression changes both the mean strength and the differences between passages, these comparisons do not separate the two. Appendix~\ref{sec:nprm_ablations} varies them independently.

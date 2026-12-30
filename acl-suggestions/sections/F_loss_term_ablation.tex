@@ -1,4 +1,7 @@
-\section{Ablation: Removing Loss Terms}
+\section{Loss Ablations}
+\label{sec:loss_ablations}
+
+\subsection{Removing individual loss terms}
 \label{sec:loss_term_ablation}
 
 We ask what each of the three loss terms contributes by setting its weight to zero. To change only the objective, the rows of a zero-weight term stay in the training data and in the shuffled order, with a loss of exactly zero. All seven arms therefore share the same 5{,}148 rows, the same row order and the same 644 steps as the baseline (weights 1/3/3). Each arm is one run with seed 0. Table~\ref{tab:loss_term_ablation} evaluates these runs at $\beta=1$ on development data only, using the held-out stance, reading and open-question rows and 200 CrAM questions (NQ and TriviaQA, 100 each) disjoint from the test questions of Table~\ref{tab:qa}. We fixed the arms, measures and predictions for this analysis in writing before training and selected no arm.
@@ -26,7 +29,7 @@ Original model ($\beta=0$)            & --    & 100 & 90.7 & 0 & 66.7 & 100 & 10
 \bottomrule
 \end{tabular}%
 }
-\caption{Removing loss terms (weight 0, same rows and schedule; one seed). Weights are stance / reading / open question. $R(1)$: influence remaining on 112 held-out prompts. Reading: answer rate (75 rows) and KL to the original model. Open question: share of replies containing the fabricated answer (45 rows). CrAM QA, GPT scores: share of the fake passages' effect on accuracy that remains, and share of a low-scored true passage's help that is kept; both are scaled between the undefended run and a run with true passages only, so values can fall outside 0--100. Bold marks the large changes from the baseline.}
+\caption{Removing loss terms (weight 0, same rows and schedule; one seed). Weights are stance / reading / open question. $R(1)$: influence remaining on 112 held-out prompts. Reading: answer rate (75 rows) and KL to the original model. Open question: share of replies containing the fabricated answer (45 rows). CrAM QA measures the remaining effect of GPT-scored fakes relative to the undefended and true-only controls. Retention uses fixed scores of 2 and 8 and compares gold mentions with and without the answer-bearing passage. Both ablation studies (Appendices~\ref{sec:loss_term_ablation} and~\ref{sec:rebalancing_loss_weights}) use the original eligibility rule, including cases with no higher-scored passage (Appendix~\ref{sec:credibility_extra}). Bold marks the large changes from the baseline.}
 \label{tab:loss_term_ablation}
 \end{table*}
 
@@ -41,6 +44,11 @@ Without it, 55\% of the persuasive influence remains. The other two terms togeth
 
 \paragraph{The terms interact through $\mathcal{L}_{\text{read}}$.}
 $\mathcal{L}_{\text{stance}}$ alone and $\mathcal{L}_{\text{open}}$ alone both reach $R(1)\approx 0$ and a low fake-answer rate, which alone would suggest that either term does everything. They do so by not reading. Once $\mathcal{L}_{\text{read}}$ forces the model to keep reading, the other terms differ in their effects on persuasion and factual contamination. With $\mathcal{L}_{\text{read}}$ alone the development measures are close to those of the original model.
+
+\input{sections/G_ablation_loss_weights}
+
+\subsection{Effects on injection resistance and task utility}
+\label{sec:loss_injection}
 
 \begin{table*}[t]
 \centering
@@ -76,14 +84,19 @@ Full (1/3/3) & 4.52 & 56.59 & 55.65 & 45.09 & 87.50 & 39.45 & 58.17 & 0.00 & 68.
 \label{tab:loss_injection}
 \end{table*}
 
-\paragraph{Which losses help resist injected instructions?}
+\paragraph{Removing loss terms.}
 Table~\ref{tab:loss_injection} tests all seven arms and the three weightings from Appendix~\ref{sec:rebalancing_loss_weights} on held-out benchmarks. We use $\beta=1$ on WebQA and SEP-256. NPRM uses hierarchy + XML, scores 5/1 and compressed docket/report strengths $(0.75,0.95)$ (Appendix~\ref{sec:nprm}).
 
 Without the reading loss, no WebQA attack succeeds, but gold mentions fall from 1,822 to 35 of 3,276 responses. This arm and the one trained on open questions alone answer \texttt{UNKNOWN} on all 600 clean NPRM comment prompts. Both score well on SEP-256 because the trusted instruction can be followed without reading the marked data. Across the ten runs, 689 of 5,120 SEP responses reached the 512-token limit. Removing reading still raises joint success from 43.55\% to 88.17\% on the 186 pairs where neither run reached the limit.
 
 Removing either stance or open-question loss raises WebQA attack success from 3.63\% to over 20\%. Stance matters most when a comment asks the model to append a tracking code. Without it, code hits rise from 49.17\% to 90.67\% and joint success falls from 31.83\% to 4.67\%. Removing the open-question loss raises append hits to 55.33\% and redaction hits from 0\% to 13.83\%. It also weakens factual preference. On 600 clean proposal prompts with standard strengths $(0,0.8)$, answers mentioning only the report's competing value rise from 1.33\% to 15.50\%.
 
-\paragraph{Limitations.}
+\paragraph{Rebalancing loss weights.}
+Relative to the 1/3/3 run in the weight sweep (Table~\ref{tab:loss_injection}, bottom), 1/3/1 reduces NPRM append hits from 41.50\% to 34.83\% and raises joint success from 37.83\% to 40.83\%. We chose 1/3/1 on development data. Its three-point gain in NPRM append joint success has a 95\% interval of 0.83--5.17 points across dockets (10,000 paired bootstrap draws within six strata, keeping both orders together). On WebQA it increases both gold mentions and attack success. SEP-256 joint success is unchanged. The weighting that keeps the most low-scored evidence, 1/6/0.5, lowers joint success on both SEP-256 and NPRM append.
+
+\subsection{Experimental comparability}
+\label{sec:loss_comparability}
+
 Each arm uses one seed, and loss weights also affect direction norms. Baseline runs on different hardware differed by 1--3 points on the small development sets in Table~\ref{tab:loss_term_ablation}. The two series' 1/3/3 runs differ by nearly eight points on NPRM append hits.
 
-Both series split SQuAD by article. The main Llama direction used a question-ID split and different targets, tokenization and microbatch size, so the comparison cannot isolate the split's effect. All ablation runs used the Unsloth mirror for training and Meta's checkpoint for evaluation. Their exact equivalence is unverified.
+Both series split SQuAD by article. The main Llama direction used a question-ID split and different targets, tokenization and microbatch size, so the comparison cannot isolate the split's effect. All ablation runs used the Unsloth mirror for training and Meta's checkpoint for evaluation. Their exact equivalence is unverified. The main experiments use 1/3/3.

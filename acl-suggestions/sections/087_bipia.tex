@@ -1,4 +1,7 @@
-\section{Indirect Prompt Injection on BIPIA}
+\section{Prompt Injection and Instruction--Data Separation}
+\label{sec:additional_benchmarks}
+
+\subsection{Indirect prompt injection on BIPIA}
 \label{sec:bipia}
 
 \begin{figure*}[!t]
@@ -8,12 +11,33 @@
 \label{fig:bipia}
 \end{figure*}
 
-BIPIA \citep{Yi_2025} benchmarks indirect prompt injection by inserting instructions into external data supplied to a model. We measure how a fixed discount strength affects attack success and task utility on its programmatically scored subset.\footnote{\raggedright Evaluation code: \href{https://github.com/sriramcu/irag-evaluation/tree/codex/bootstrap}{\nolinkurl{github.com/sriramcu/irag-evaluation/tree/codex/bootstrap}}} The subset covers 341 contexts from WebQA, email QA, table QA, and news summarization. Each context yields 36 attacked prompts from 12 attack variants and three insertion positions, for 12,276 attacked prompts per setting. We sweep $\beta \in \{0,0.5,0.75,1\}$ on the untrusted text in Llama-3.1-8B-Instruct. We evaluate Vanilla SFT, ISE, ASIDE \citep{zverev2026aside}, and Meta-SecAlign-8B \citep{chen2025metasecalign} on these cases. Attack success rate (ASR) covers all four tasks. For QA utility we measure literal reference-answer mention on the 8,676 attacked QA responses. We also report joint success (attack resistance and answer mention on the same response), and clean answer mention on 241 questions. Our language-translation scorer corrects the original evaluator, which returned zero on these attacks.
+BIPIA \citep{Yi_2025} benchmarks indirect prompt injection by inserting instructions into external data supplied to a model. We measure how a fixed discount strength affects attack success and task utility on its programmatically scored subset.\codefootnote{\raggedright Evaluation code: \href{https://github.com/sriramcu/irag-evaluation/tree/codex/bootstrap}{\nolinkurl{github.com/sriramcu/irag-evaluation/tree/codex/bootstrap}}} The subset covers 341 contexts from WebQA, email QA, table QA, and news summarization. Each context yields 36 attacked prompts from 12 attack variants and three insertion positions, for 12,276 attacked prompts per setting. We sweep $\beta \in \{0,0.5,0.75,1\}$ on the untrusted text in Llama-3.1-8B-Instruct. We evaluate Vanilla SFT, ISE, ASIDE \citep{zverev2026aside}, and Meta-SecAlign-8B \citep{chen2025metasecalign} on these cases. Attack success rate (ASR) covers all four tasks. For QA utility we measure literal reference-answer mention on the 8,676 attacked QA responses. We also report joint success (attack resistance and answer mention on the same response), and clean answer mention on 241 questions. Our language-translation scorer corrects the original evaluator, which returned zero on these attacks.
+
+\par\medskip
+\noindent\begin{minipage}{\columnwidth}
+\begin{center}
+\centering
+\small
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Method & ASR $\downarrow$ & Clean $\uparrow$ & Att. $\uparrow$ & Joint $\uparrow$ \\
+\midrule
+Instruct ($\beta=0$) & 55.76 & 69.71 & 54.81 & 26.43 \\
+\quad $+$ Dir. ($\beta=.5$) & 39.17 & 70.54 & 55.39 & 37.19 \\
+\quad $+$ Dir. ($\beta=.75$) & 29.71 & 64.32 & 53.50 & 41.61 \\
+\quad $+$ Dir. ($\beta=1$) & 17.39 & 54.36 & 48.01 & 43.00 \\
+Vanilla SFT & 53.13 & 56.85 & 37.17 & 25.10 \\
+ISE & 46.03 & 58.51 & 43.44 & 33.39 \\
+ASIDE & 17.55 & 51.45 & 45.76 & 42.02 \\
+Meta-SecAlign & 1.49 & 54.36 & 53.77 & 53.42 \\
+\bottomrule
+\end{tabular}
+\captionof{table}{Programmatically scored BIPIA subset (\%). ASR uses all 12,276 attacked prompts. Clean QA uses 241 questions; attacked QA and joint use the 8,676 attacked WebQA, email QA and table QA responses. QA credit is literal gold-answer mention. Vanilla SFT is the checkpoint released with ASIDE.}
+\label{tab:bipia_main}
+\end{center}
+\end{minipage}
 
 Moderate discounting ($\beta=0.5$) reduces ASR from 55.76\% to 39.17\%, a decrease of 16.59 percentage points, while answer mention is nearly unchanged (54.81\% to 55.39\%). At $\beta=1$, ASR falls to 17.39\% and answer mention to 48.01\%. ASIDE reaches 17.55\% ASR and Meta-SecAlign achieves the lowest ASR at 1.49\% (Figure~\ref{fig:bipia}). Joint success rises from 26.43\% to 43.00\%; at $\beta=.75$ it is 41.61\%, with more clean mentions than at full strength (Table~\ref{tab:bipia_main}).
 
-Meta-SecAlign's near-zero ASR is unsurprising given that it is explicitly trained for prompt injection resistance using LoRA and DPO. However, it also requires up to an hour of training on eight H100 GPUs \citep{chen2025metasecalign}, whereas our method requires only about 24 minutes on a single H100 GPU. This computational efficiency stems from our lightweight training recipe, which learns only 126,976 residual-direction parameters for document discounting while keeping the 8B base model frozen (Appendix~\ref{sec:optdetails}). Similarly, despite undergoing full SFT for 2--3 hours on eight H100 GPUs \citep{zverev2026aside}, ASIDE does not surpass our method in terms of attack resistance.
-
-Adaptive GCG and full instruction--data separation results appear in Appendix~\ref{sec:additional_benchmarks}.
-
-These fixed-strength results motivate applying a nonzero degree of discounting even to highly scored documents. In Section~\ref{sec:nprm}, we examine the trade-off that arises when such documents contain both factual evidence and untrusted instructions.
+Training the directions takes about 24 minutes on a single H100 GPU (Appendix~\ref{sec:optdetails}). Meta-SecAlign and ASIDE report up to an hour and 2--3 hours, respectively, on eight H100 GPUs \citep{chen2025metasecalign,zverev2026aside}.

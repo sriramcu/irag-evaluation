@@ -2,7 +2,10 @@
 
 % "preprint" gives a non-anonymous version with page numbers.
 % Change to "review" for an anonymized submission or "final" for camera-ready.
-\usepackage[preprint]{acl}
+\usepackage[review]{acl}
+\makeatletter
+\newcommand{\codefootnote}[1]{\ifacl@anonymize\else\footnote{#1}\fi}
+\makeatother
 
 \usepackage{times}
 \usepackage{latexsym}
@@ -67,16 +70,15 @@
 \input{sections/A_training_details}
 \input{sections/B_data_details}
 \input{sections/C_benchmark_details}
-\input{sections/D_cross_checkpoint_transfer}
-\input{sections/E_adaptive_beta_transfer}
-\input{sections/F_loss_term_ablation}
-\input{sections/G_ablation_loss_weights}
-\input{sections/H_additional_benchmarks}
 \input{sections/087_bipia}
+\input{sections/D_cross_checkpoint_transfer}
+\input{sections/H_additional_benchmarks}
+\input{sections/E_adaptive_beta_transfer}
 \input{sections/0875_compressed}
+\input{sections/J_credibility_details}
+\input{sections/F_loss_term_ablation}
 \input{sections/088_nprm}
 \input{sections/I_nprm_details}
-\input{sections/J_credibility_details}
 % Individual contribution statements are retained for the non-anonymous team draft.
 \makeatletter
 \ifacl@anonymize\else

@@ -1,3 +1,7 @@
 \section*{Limitations}
 
-Our work focuses on controlling how a language model uses external information, rather than determining how much credibility that information deserves. How best to assign intervention strengths when credibility scores are uncertain remains an open question.
+Our work focuses on controlling how a language model uses external information, rather than determining how much credibility that information deserves. How best to assign intervention strengths when credibility scores are uncertain remains an open question. A mistaken ranking can suppress useful evidence or give a misleading passage too much influence. Factual credibility also need not confer authority to issue instructions. Stronger intervention can reduce injection success at the cost of weaker preference for credible evidence.
+
+We measure belief change through observable responses. The stance probe measures the model's initial choice between two positions, and our reading tests capture specific forms of reporting. These measures cannot establish what a model internally believes or whether it preserves every aspect of comprehension.
+
+We evaluate three open-weight models with 4B or 8B parameters. The discount law describes an average over 28 held-out claim pairs on Llama. Its shape may vary across models, prompts and individual arguments.

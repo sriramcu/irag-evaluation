@@ -5,16 +5,17 @@
 
 To give each passage its own degree of discounting, we intervene locally on the representations of marked document tokens, rather than changing the model's weights or reducing attention to the passage. Scaling the learned directions adjusts the intervention for each document at inference time.
 
-For a model with $L$ decoder layers and hidden dimension $H$, let $\vh_{\ell,i} \in \mathbb{R}^H$ be the representation of token $i$ at layer $\ell$. We introduce a direction $\vt_\ell \in \mathbb{R}^H$ for each layer and modify the layer output as follows.\footnote{\raggedright Training and method code: \href{https://github.com/scdivad/belief_robustness/tree/simplify-data}{\nolinkurl{github.com/scdivad/belief_robustness/tree/simplify-data}}}
+For a model with $L$ decoder layers and hidden dimension $H$, let $\vh_{\ell,i} \in \mathbb{R}^H$ be the representation of token $i$ at layer $\ell$. We introduce a direction $\vt_\ell \in \mathbb{R}^H$ for each layer except the last and modify the layer output as follows.\codefootnote{\raggedright Training and method code: \href{https://github.com/scdivad/belief_robustness/tree/simplify-data}{\nolinkurl{github.com/scdivad/belief_robustness/tree/simplify-data}}}
 \begin{equation}
 \boxed{\vh'_{\ell,i} = \vh_{\ell,i} + \beta_i\, \vt_\ell .}
 \label{eq:hook}
 \end{equation}
 At a given layer, the direction $\vt_\ell$ is shared across token positions and documents. The token-specific strength $\beta_i$ scales that direction. The application marks passage spans as metadata for the intervention without inserting extra tokens into the passage. Marked tokens in a document share a strength, and unmarked instruction, question, and answer tokens receive $\beta_i=0$. We use an inline layout in a single user message: the documents come first and the question last.
 
-The intervention does not switch between a judging mode and a reading mode. The same directions are applied to a marked passage whatever question follows, and the training objectives teach the model to behave as Equation~\ref{eq:discount} or Equation~\ref{eq:preserve} requires for that question.
+% Overleaf reminder: Move and shorten the original final paragraph here so the implementation details stay together. Leave the paragraph on judging and reading last.
+We use forward hooks to add the vectors \emph{after} each decoder layer except the last. We omit the last layer because no subsequent attention layer can propagate changes in document token representations to the answer tokens where the loss is computed. The only trainable parameters are therefore $T = \{\vt_\ell\}_{\ell=1}^{L-1}$, learned by backpropagating through the frozen transformer.
 
-The vectors are added \emph{after} each decoder layer through forward hooks. They do not alter any weights. We omit the last layer's direction: attention layers are the only components that read representations at other token positions, and no attention layer follows the last decoder layer, so an intervention on a document token's representation there cannot reach the answer tokens where the loss is computed. The trainable parameters are therefore $T = \{\vt_\ell\}_{\ell=1}^{L-1}$. The model is trained by backpropagating through frozen transformer computations into $T$. At inference, the intervention is applied when the prompt containing the documents is processed.
+The intervention does not switch between a judging mode and a reading mode. The same directions are applied to a marked passage whatever question follows, and the training objectives teach the model to behave as Equation~\ref{eq:discount} or Equation~\ref{eq:preserve} requires for that question.
 
 \begin{figure}[t]
 \centering
@@ -44,7 +45,7 @@ During training, $\beta_i = 1$ on marked document tokens and $\beta_i = 0$ elsew
 \boxed{\beta_i = 1 - \frac{s(d_j)}{\max_k s(d_k)}, \quad i \in d_j .}
 \label{eq:cred}
 \end{equation}
-For non-negative scores with a positive maximum, the top-scored passage receives zero modification and lower-scored passages receive increasingly strong modifications. Whether intermediate strengths give intermediate discounts is an empirical question; Section~\ref{sec:law} shows that they do for persuasive influence. Appendix~\ref{sec:compressed} evaluates an alternative mapping.
+For non-negative scores with a positive maximum, the top-scored passage receives zero modification and lower-scored passages receive increasingly strong modifications. Whether intermediate strengths give intermediate discounts is an empirical question; Section~\ref{sec:law} shows that they do for persuasive influence. For QA, we also vary the strength gap between passages using compressed and uniform mappings (Appendix~\ref{sec:compressed}).
 
 \begin{table}[t]
 \centering
